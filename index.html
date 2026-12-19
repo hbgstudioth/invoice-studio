@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Invoice / Receipt</title>
+<title>Invoice Studio</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"%3E%3Cdefs%3E%3ClinearGradient id="g" x1="0" y1="0" x2="1" y2="1"%3E%3Cstop offset="0" stop-color="#7a4cc0"/%3E%3Cstop offset="1" stop-color="#5b2d90"/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width="64" height="64" rx="16" fill="url(#g)"/%3E%3Cpath d="M20 13h17l9 9v27a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3V16a3 3 0 0 1 3-3z" fill="#fff"/%3E%3Cpath d="M37 13v6a3 3 0 0 0 3 3h6z" fill="#d9c8f0"/%3E%3Crect x="23" y="29" width="17" height="3" rx="1.5" fill="#5b2d90"/%3E%3Crect x="23" y="36" width="11" height="3" rx="1.5" fill="#c9b5e6"/%3E%3Ccircle cx="38" cy="43.5" r="3.5" fill="#7a4cc0"/%3E%3C/svg%3E">
+<meta name="theme-color" content="#5b2d90">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@200;300;400;500;600&display=swap" rel="stylesheet">
@@ -27,9 +29,8 @@
   .side{position:fixed;left:0;top:0;bottom:0;width:var(--sw);background:#fbfbfd;border-right:1px solid var(--line);z-index:45;
         display:flex;flex-direction:column;padding:16px 12px;transition:width .22s ease;overflow:hidden}
   .side .top{display:flex;align-items:center;gap:10px;padding:2px 6px 18px;min-height:44px}
-  .side .logo{width:34px;height:34px;border-radius:10px;background:var(--char);color:#fff;display:grid;place-items:center;flex:none;position:relative}
-  .side .logo .ico{width:17px;height:17px}
-  .side .logo::after{content:"";position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border-radius:50%;background:var(--purple);border:2px solid #fbfbfd}
+  .side .logo{width:34px;height:34px;border-radius:10px;flex:none;box-shadow:0 3px 8px rgba(91,45,144,.25)}
+  .side .logo .mk{width:100%;height:100%;display:block}
   .side .bname{font-weight:500;font-size:15px;white-space:nowrap;letter-spacing:.3px}
   .side .bname small{display:block;font-size:11px;color:var(--gray);font-weight:300;letter-spacing:0}
   .side .tog{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:9px;width:30px;height:30px;display:grid;place-items:center;cursor:pointer;color:var(--ink2);flex:none}
@@ -383,8 +384,8 @@
   .welcome[hidden]{display:none}
   .wbox.open{animation-fill-mode:both}
   .wbox{min-height:0;background:#fff;border-radius:20px;padding:32px 32px 22px;max-width:460px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(30,10,60,.25)}
-  .wic{width:56px;height:56px;border-radius:16px;background:var(--psoft);color:var(--purple);display:grid;place-items:center;margin:0 auto 14px}
-  .wic .ico{width:26px;height:26px}
+  .wic{width:64px;height:64px;border-radius:18px;margin:0 auto 14px;box-shadow:0 8px 20px rgba(91,45,144,.25)}
+  .wic .mk{width:100%;height:100%;display:block}
   .wbox h3{margin:0 0 6px;font-weight:500;font-size:20px}
   .wbox p{margin:0 0 20px;color:var(--ink2);font-size:14px;line-height:1.6}
   .wacts{display:flex;flex-direction:column;gap:8px}
@@ -609,7 +610,7 @@
 
 <aside class="side no-print" id="side">
   <div class="top">
-    <div class="logo"><i data-i="receipt"></i></div>
+    <div class="logo"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgSide" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a4cc0"/><stop offset="1" stop-color="#5b2d90"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lgSide)"/><path d="M20 13h17l9 9v27a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3V16a3 3 0 0 1 3-3z" fill="#fff"/><path d="M37 13v6a3 3 0 0 0 3 3h6z" fill="#d9c8f0"/><rect x="23" y="29" width="17" height="3" rx="1.5" fill="#5b2d90"/><rect x="23" y="36" width="11" height="3" rx="1.5" fill="#c9b5e6"/><circle cx="38" cy="43.5" r="3.5" fill="#7a4cc0"/></svg></div>
     <div class="bname">Invoice Studio<small>ใบแจ้งหนี้ / ใบเสร็จรับเงิน</small></div>
     <button class="tog" id="btnSide" title="ซ่อน / แสดงเมนู"><i data-i="panel"></i></button>
   </div>
@@ -639,7 +640,7 @@
 
 <div class="welcome" id="welcome" hidden>
   <div class="wbox">
-    <div class="wic"><i data-i="receipt"></i></div>
+    <div class="wic"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgWel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a4cc0"/><stop offset="1" stop-color="#5b2d90"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lgWel)"/><path d="M20 13h17l9 9v27a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3V16a3 3 0 0 1 3-3z" fill="#fff"/><path d="M37 13v6a3 3 0 0 0 3 3h6z" fill="#d9c8f0"/><rect x="23" y="29" width="17" height="3" rx="1.5" fill="#5b2d90"/><rect x="23" y="36" width="11" height="3" rx="1.5" fill="#c9b5e6"/><circle cx="38" cy="43.5" r="3.5" fill="#7a4cc0"/></svg></div>
     <h3>ยินดีต้อนรับสู่ Invoice Studio</h3>
     <p id="wText">เข้าสู่ระบบเพื่อเก็บใบทั้งหมดไว้บนคลาวด์ เปิดจากเครื่องไหนก็ดูย้อนหลังได้ หรือเริ่มจากนำเข้าไฟล์สำรอง</p>
     <div class="wacts">
