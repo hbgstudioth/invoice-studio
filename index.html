@@ -2447,9 +2447,11 @@ function normalize(x){ // compat with older version
   x.items=x.items&&x.items.length?x.items:[{desc:'',qty:1,price:0}];
   return x;
 }
-function nextNumber(){
-  const ns=load(KEY_LIST,[]).map(i=>parseInt(i.number,10)).filter(n=>!isNaN(n));
-  return String((ns.length?Math.max(...ns):0)+1).padStart(5,'0');
+/* Running number per Buddhist-era year, e.g. 2569-0001; starts again at 0001 each new year. */
+function nextNumber(dateISO=todayISO()){
+  const y=String(+dateISO.slice(0,4)+543),re=new RegExp('^'+y+'-(\\d+)$');
+  const ns=load(KEY_LIST,[]).map(i=>{const m=re.exec(String(i.number||'').trim());return m?+m[1]:NaN}).filter(n=>!isNaN(n));
+  return y+'-'+String((ns.length?Math.max(...ns):0)+1).padStart(4,'0');
 }
 function blankInvoice(){
   const d=todayISO();
