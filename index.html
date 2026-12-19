@@ -3322,9 +3322,9 @@ function certClose(){
 window.addEventListener('pagehide',()=>{cpPages=[]});
 
 /* ---------- loading images (local only) ---------- */
-/* Chrome and Firefox can't open HEIC (iPhone / Mac photos): convert with heic2any, loaded only when needed. */
+/* Chrome and Firefox can't open HEIC (iPhone / Mac photos): convert with heic-to (libheif, LGPL-3.0, assets/heic-to.js), loaded only when needed. */
 let cpHeicLib=null;
-const cpLoadHeic=()=>cpHeicLib??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/heic2any.min.js';s.onload=()=>ok(window.heic2any);s.onerror=()=>{cpHeicLib=null;no(new Error('heic2any'))};document.head.appendChild(s)});
+const cpLoadHeic=()=>cpHeicLib??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/heic-to.js';s.onload=()=>ok(window.HeicTo);s.onerror=()=>{cpHeicLib=null;no({msg:'โหลดตัวแปลง HEIC ไม่สำเร็จ ลองใหม่อีกครั้ง'})};document.head.appendChild(s)});
 const cpIsHeic=f=>/hei[cf]/i.test(f.type)||/\.hei[cf]$/i.test(f.name);
 /* Read the bytes first: catches files that can't be read (e.g. still in iCloud) and files whose name lies about the type. */
 const cpSniff=b=>{const u=new Uint8Array(b,0,Math.min(16,b.byteLength)),t=String.fromCharCode(...u);
@@ -3343,8 +3343,7 @@ async function cpDecode(f){
   if(type!=='image/heic'&&!cpIsHeic(f))throw {msg:sn?'เบราว์เซอร์นี้เปิดไฟล์ชนิดนี้ไม่ได้ ('+sn.split('/')[1]+')':'ข้างในไม่ใช่ไฟล์รูป หรือไฟล์เสีย'};
   f=blob;
   flash('กำลังแปลงไฟล์ HEIC…');
-  const h=await cpLoadHeic();let out=await h({blob:f,toType:'image/jpeg',quality:.92});if(Array.isArray(out))out=out[0];
-  return await createImageBitmap(out);
+  const H=await cpLoadHeic();try{return await H({blob:f,type:'bitmap'})}catch(e){console.error(e);throw {msg:'แปลงไฟล์ HEIC ไม่สำเร็จ'}}
 }
 async function cpAddFiles(files){
   const list=[...files].filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
