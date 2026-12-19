@@ -564,9 +564,9 @@
   <div class="wbox">
     <div class="wic"><i data-i="receipt"></i></div>
     <h3>ยินดีต้อนรับสู่ Invoice Studio</h3>
-    <p id="wText">เข้าสู่ระบบเพื่อเก็บใบทั้งหมดไว้บนคลาวด์ เปิดจากเครื่องไหนก็ดูย้อนหลังได้ หรือเริ่มจากนำเข้าไฟล์สำรอง</p>
+    <p id="wText">เข้าสู่ระบบเพื่อเก็บใบทั้งหมดไว้ใน Google Drive ของคุณ เปิดจากเครื่องไหนก็ดูย้อนหลังได้ หรือเริ่มจากนำเข้าไฟล์สำรอง</p>
     <div class="wacts">
-      <button class="btn pri" id="wLogin" hidden><i data-i="user"></i>เข้าสู่ระบบด้วย Google (ดึงข้อมูลจากคลาวด์)</button>
+      <button class="btn pri" id="wLogin" hidden><i data-i="user"></i>เข้าสู่ระบบด้วย Google (ซิงก์กับ Google Drive)</button>
       <button class="btn" id="wImport"><i data-i="upload"></i>นำเข้าไฟล์สำรอง (.json)</button>
       <button class="btn" id="wSetup"><i data-i="sliders"></i>ตั้งค่าข้อมูลผู้ออกเอกสาร</button>
     </div>
@@ -2718,69 +2718,144 @@ if(!RM.matches){
 }
 if(document.fonts)document.fonts.ready.then(()=>{document.querySelectorAll('textarea.ed').forEach(autosize);fit()});
 </script>
-<script src="firebase-config.js"></script>
+<script src="google-config.js"></script>
 <script type="module">
-/* ===== Cloud sync: Firebase (Firestore + Google login). Data path: users/{uid}/... ===== */
+/* ===== Cloud sync: Google Drive. One JSON file (same format as the backup) in the user's own Drive.
+   Scope drive.file: the app can only see files it created itself. ===== */
 const $=s=>document.querySelector(s);
-const ui=(state,t,sub,btn,pri)=>{$('#clDot').className='dot '+state;$('#clText').textContent=t;$('#clSub').textContent=sub||'';
-  const b=$('#clBtn');b.hidden=!btn;b.textContent=btn||'';b.classList.toggle('pri',!!pri)};
-const cfg=window.FIREBASE_CONFIG;
-if(!cfg||!cfg.apiKey){ui('off','เก็บในเบราว์เซอร์นี้','ยังไม่ได้ตั้งค่าคลาวด์')}
-else{
+let mode=null;
+const ui=(state,t,sub,btn,pri,m)=>{$('#clDot').className='dot '+state;$('#clText').textContent=t;$('#clSub').textContent=sub||'';
+  const b=$('#clBtn');b.hidden=!btn;b.textContent=btn||'';b.classList.toggle('pri',!!pri);mode=m||null};
+const CID=window.GOOGLE_CLIENT_ID;
+const FILE='invoice-studio-data.json',SKEY='invoiceApp.gdrive.v1',TKEY='invoiceApp.gdrive.token';
+const SCOPE='https://www.googleapis.com/auth/drive.file';
+const D='https://www.googleapis.com/drive/v3',U='https://www.googleapis.com/upload/drive/v3';
+const LISTS={'invoiceApp.invoices.v1':'invoices','invoiceApp.customers.v1':'customers','invoiceApp.issuers.v1':'issuers','invoiceApp.services.v1':'services'};
+const METAS={'invoiceApp.profile.v1':'profile','invoiceApp.draft.v1':'draft','invoiceApp.banklogos.v1':'banklogos'};
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const st=Object.assign({on:false,email:null,fileId:null,version:null,dirty:false},get(SKEY)||{});
+const saveSt=()=>{try{localStorage.setItem(SKEY,JSON.stringify(st))}catch{}};
+
+if(!CID){ui('off','เก็บในเบราว์เซอร์นี้','ยังไม่ได้ตั้งค่า Google Drive')}
+else main().catch(e=>{console.error(e);ui('off','เชื่อมต่อ Google ไม่ได้','ข้อมูลยังอยู่ในเบราว์เซอร์นี้')});
+
+async function main(){
   ui('busy','กำลังเชื่อมต่อ…');
-  const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
-  const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
-  const app=initializeApp(cfg),auth=A.getAuth(app),fs=F.getFirestore(app);
-  const LISTS={'invoiceApp.invoices.v1':'invoices','invoiceApp.customers.v1':'customers','invoiceApp.issuers.v1':'issuers','invoiceApp.services.v1':'services'};
-  const METAS={'invoiceApp.profile.v1':'profile','invoiceApp.draft.v1':'draft','invoiceApp.banklogos.v1':'banklogos'};
-  const ALL=[...Object.keys(LISTS),...Object.keys(METAS),'invoiceApp.seed.scblogo'];
-  let uid=null,last={},pending=0,timers={};
-  const busy=d=>{pending+=d;if(!uid)return;ui(pending>0?'busy':'on',pending>0?'กำลังบันทึกขึ้นคลาวด์…':'ซิงก์กับคลาวด์แล้ว',auth.currentUser?.email,'ออกจากระบบ')};
-  const run=async p=>{busy(1);try{await p}catch(e){console.error(e);ui('off','บันทึกขึ้นคลาวด์ไม่สำเร็จ',String(e.code||e.message),'ลองเชื่อมต่อใหม่',true)}finally{busy(-1)}};
-  function push(k,v){
-    if(!uid)return;
-    if(LISTS[k]){
-      const col=LISTS[k],m=new Map((v||[]).map(x=>[x.id,JSON.stringify(x)])),prev=last[k]||new Map();
-      for(const [id,j] of m)if(prev.get(id)!==j)run(F.setDoc(F.doc(fs,'users',uid,col,id),{j,t:Date.now()}));
-      for(const id of prev.keys())if(!m.has(id))run(F.deleteDoc(F.doc(fs,'users',uid,col,id)));
-      last[k]=m;
-    }else if(METAS[k]){
-      const j=JSON.stringify(v);if(last[k]===j)return;last[k]=j;
-      clearTimeout(timers[k]);timers[k]=setTimeout(()=>run(F.setDoc(F.doc(fs,'users',uid,'meta',METAS[k]),{j,t:Date.now()})),k.includes('draft')?1500:0);
-    }
+  await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  let token=null,exp=0,waiters=[],chain=Promise.resolve(),timer=null;
+  try{const t=JSON.parse(sessionStorage.getItem(TKEY));if(t&&t.exp>Date.now()+60000){token=t.token;exp=t.exp}}catch{}
+  const settle=(fn,arg)=>{const w=waiters;waiters=[];w.forEach(x=>x[fn](arg))};
+  const tc=google.accounts.oauth2.initTokenClient({client_id:CID,scope:SCOPE,
+    callback:r=>{
+      if(r.error)return settle('no',{auth:true,msg:r.error});
+      if(!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))return settle('no',{auth:true,msg:'ไม่ได้อนุญาตให้เข้าถึง Google Drive'});
+      token=r.access_token;exp=Date.now()+r.expires_in*1000;
+      try{sessionStorage.setItem(TKEY,JSON.stringify({token,exp}))}catch{}
+      settle('ok',token)},
+    error_callback:e=>settle('no',{auth:true,msg:e.type||'popup'})});
+  const hasToken=()=>token&&Date.now()<exp-60000;
+  // Must be called straight from a click when there is no valid token, so the Google popup is allowed.
+  const getToken=()=>hasToken()?Promise.resolve(token):new Promise((ok,no)=>{
+    waiters.push({ok,no});if(waiters.length===1)tc.requestAccessToken({prompt:'',hint:st.email||undefined})});
+  const dropToken=()=>{token=null;exp=0;try{sessionStorage.removeItem(TKEY)}catch{}};
+
+  async function api(url,opt={}){
+    if(!hasToken())throw {auth:true,msg:'token หมดอายุ'};
+    const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+token}});
+    if(r.status===401){dropToken();throw {auth:true,msg:'token หมดอายุ'}}
+    if(r.status===404)return null;
+    if(!r.ok)throw new Error('Google Drive '+r.status+': '+(await r.text()).slice(0,200));
+    return r;
   }
-  async function pull(){
-    ui('busy','กำลังโหลดข้อมูลจากคลาวด์…',auth.currentUser?.email);
-    const lists={},metas={};
-    for(const [k,col] of Object.entries(LISTS)){const s=await F.getDocsFromServer(F.collection(fs,'users',uid,col));lists[k]=s.docs.map(d=>JSON.parse(d.data().j))}
-    for(const [k,name] of Object.entries(METAS)){const s=await F.getDocFromServer(F.doc(fs,'users',uid,'meta',name));metas[k]=s.exists()?JSON.parse(s.data().j):null}
-    const empty=Object.values(lists).every(a=>!a.length)&&!metas['invoiceApp.profile.v1'];
-    const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
-    if(empty){ // first time: upload what this browser has
-      for(const k of Object.keys(LISTS))push(k,get(k)||[]);
-      for(const k of Object.keys(METAS)){const v=get(k);if(v!=null)push(k,v)}
-    }else{
-      for(const [k,a] of Object.entries(lists)){localStorage.setItem(k,JSON.stringify(a));last[k]=new Map(a.map(x=>[x.id,JSON.stringify(x)]))}
-      for(const [k,v] of Object.entries(metas)){if(v!=null){localStorage.setItem(k,JSON.stringify(v));last[k]=JSON.stringify(v)}}
-      localStorage.setItem('invoiceApp.seed.scblogo','1');
+  const snapshot=()=>{const d={app:'invoice',version:3,exported:new Date().toISOString()};
+    for(const [k,n] of Object.entries(LISTS))d[n]=get(k)||[];
+    for(const [k,n] of Object.entries(METAS)){const v=get(k);if(v!=null)d[n]=v}
+    return d};
+  const hasLocal=()=>Object.keys(LISTS).some(k=>(get(k)||[]).length)||get('invoiceApp.profile.v1')!=null;
+  // Write the Drive copy into this browser. merge=true keeps local records too (local wins on the same id).
+  function apply(remote,merge){
+    for(const [k,n] of Object.entries(LISTS)){
+      let a=Array.isArray(remote[n])?remote[n]:[];
+      if(merge){const m=new Map(a.map(x=>[x.id,x]));(get(k)||[]).forEach(x=>m.set(x.id,x));a=[...m.values()]}
+      if(n==='issuers'){let seen=false;a.forEach(y=>{if(y.isDefault){if(seen)y.isDefault=false;seen=true}})}
+      localStorage.setItem(k,JSON.stringify(a));
     }
-    window.__onCloudLoaded&&window.__onCloudLoaded();
-    busy(0);
+    for(const [k,n] of Object.entries(METAS)){
+      let v=remote[n]??null;const l=get(k);
+      if(merge&&l!=null)v=n==='banklogos'?{...(v||{}),...l}:l;
+      if(v!=null)localStorage.setItem(k,JSON.stringify(v));
+    }
+    localStorage.setItem('invoiceApp.seed.scblogo','1');
   }
-  window.__cloudPush=push;
-  window.__cloudReady=true;
-  window.__cloudLogin=async()=>{try{await A.signInWithPopup(auth,new A.GoogleAuthProvider())}catch(e){console.error(e);ui('off','เข้าสู่ระบบไม่สำเร็จ',String(e.code||e.message),'เข้าสู่ระบบด้วย Google',true)}};
-  $('#clBtn').onclick=async()=>{
-    if(uid&&$('#clBtn').textContent==='ออกจากระบบ'){await A.signOut(auth);ALL.forEach(k=>localStorage.removeItem(k));location.reload()}
-    else if(uid)pull().catch(e=>ui('off','โหลดข้อมูลไม่สำเร็จ',String(e.code||e.message),'ลองเชื่อมต่อใหม่',true));
-    else window.__cloudLogin();
-  };
-  A.onAuthStateChanged(auth,u=>{
-    if(u){uid=u.uid;window.__cloudUser=u.email;$('#welcome').hidden=true;
-      pull().catch(e=>{console.error(e);ui('off','โหลดข้อมูลไม่สำเร็จ',String(e.code||e.message),'ลองเชื่อมต่อใหม่',true)})}
-    else{uid=null;window.__cloudUser=null;ui('off','ยังไม่ได้เข้าสู่ระบบ','ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น','เข้าสู่ระบบด้วย Google',true);
-      if(!$('#welcome').hidden)$('#wLogin').hidden=false}
+  async function upload(){
+    st.dirty=false;saveSt(); // edits made during the upload mark it dirty again
+    const body=JSON.stringify(snapshot());let r;
+    try{
+      if(st.fileId)r=await api(`${U}/files/${st.fileId}?uploadType=media&fields=id,version`,{method:'PATCH',headers:{'Content-Type':'application/json; charset=UTF-8'},body});
+      if(!r){const b='b'+Math.random().toString(36).slice(2);
+        r=await api(`${U}/files?uploadType=multipart&fields=id,version`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
+          body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:FILE,mimeType:'application/json',description:'ข้อมูล Invoice Studio (อย่าลบ)'})}\r\n--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n--${b}--`})}
+    }catch(e){st.dirty=true;saveSt();throw e}
+    const m=await r.json();st.fileId=m.id;st.version=m.version;saveSt();
+  }
+  async function sync(){
+    let meta=null;
+    if(st.fileId){const r=await api(`${D}/files/${st.fileId}?fields=id,version,trashed`);meta=r&&await r.json();if(meta&&meta.trashed)meta=null}
+    if(!meta){const q=encodeURIComponent(`name='${FILE}' and trashed=false`);
+      const r=await api(`${D}/files?q=${q}&spaces=drive&orderBy=modifiedTime%20desc&fields=files(id,version)`);
+      meta=(await r.json()).files?.[0]||null}
+    if(!meta){st.fileId=null;await upload();return}   // nothing on Drive yet: upload this browser's data
+    st.fileId=meta.id;
+    if(meta.version!==st.version){                     // Drive changed since this browser last synced
+      const r=await api(`${D}/files/${meta.id}?alt=media`);
+      const remote=r?await r.json():{};
+      const merge=st.dirty||(st.version==null&&hasLocal());
+      apply(remote,merge);
+      if(merge)st.dirty=true;
+      st.version=meta.version;saveSt();
+      window.__onCloudLoaded&&window.__onCloudLoaded();
+    }
+    if(st.dirty)await upload();
+  }
+  const okUi=()=>ui('on','ซิงก์กับ Google Drive แล้ว',st.email,'ยกเลิกการเชื่อมต่อ',false,'logout');
+  const needLogin=()=>ui('off','รอเชื่อมต่อ Google Drive',(st.dirty?'มีการแก้ไขที่ยังไม่ขึ้น Drive · ':'')+(st.email||''),'ซิงก์กับ Google Drive',true,'login');
+  const run=()=>chain=chain.then(async()=>{
+    if(!st.on)return;
+    if(!hasToken())return needLogin();
+    ui('busy','กำลังซิงก์กับ Google Drive…',st.email);
+    try{await sync();okUi()}
+    catch(e){console.error(e);
+      if(e&&e.auth)needLogin();
+      else ui('off','ซิงก์ไม่สำเร็จ',String(e&&e.message||e),'ลองอีกครั้ง',true,'retry')}
   });
+  async function login(){
+    try{await getToken()}catch(e){ui('off','เข้าสู่ระบบไม่สำเร็จ',e.msg||'','เข้าสู่ระบบด้วย Google',true,'login');return}
+    try{
+      if(!st.email){const r=await api(`${D}/about?fields=user(emailAddress)`);st.email=(await r.json()).user?.emailAddress||null}
+    }catch(e){console.error(e)}
+    st.on=true;saveSt();window.__cloudUser=st.email||'google';$('#welcome').hidden=true;
+    run();
+  }
+  window.__cloudLogin=login;
+  window.__cloudPush=k=>{
+    if(!LISTS[k]&&!METAS[k])return;
+    if(!st.dirty){st.dirty=true;saveSt()}
+    if(!st.on)return;
+    clearTimeout(timer);timer=setTimeout(run,k.includes('draft')?2500:800);
+  };
+  $('#clBtn').onclick=()=>{
+    if(mode==='logout'){
+      if(!confirm('ยกเลิกการเชื่อมต่อ Google Drive?\nข้อมูลยังอยู่ทั้งในเบราว์เซอร์นี้และในไฟล์บน Drive'))return;
+      if(token)try{google.accounts.oauth2.revoke(token,()=>{})}catch{}
+      dropToken();Object.assign(st,{on:false,email:null,fileId:null,version:null});saveSt();window.__cloudUser=null;
+      ui('off','ยังไม่ได้เชื่อมต่อ','ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น','เข้าสู่ระบบด้วย Google',true,'login');
+    }else login();
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&st.on&&hasToken())run()});
+  window.addEventListener('pagehide',()=>{if(timer){clearTimeout(timer);run()}});
+  window.__cloudReady=true;
+  if(st.on){window.__cloudUser=st.email||'google';$('#welcome').hidden=true;run()}
+  else ui('off','ยังไม่ได้เชื่อมต่อ','ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น','เข้าสู่ระบบด้วย Google',true,'login');
 }
 </script>
 </body>
