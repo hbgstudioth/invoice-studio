@@ -434,6 +434,15 @@
   .dd-pop.wide{min-width:340px}
   .dd-pop.wide .dd-it .tx{white-space:normal;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .dd-sep{height:1px;background:var(--line);margin:5px 8px}
+  .addr-pop .addr-hd{display:flex;align-items:center;gap:6px;padding:6px 10px 8px;font-size:12px;color:var(--purple);font-weight:500}
+  .addr-pop .addr-hd .ico{width:13px;height:13px}
+  .addr-pop .addr-hd span{margin-left:auto;color:var(--gray);font-weight:300;font-size:11px}
+  .addr-pop .dd-it .tx{display:block;-webkit-line-clamp:unset;white-space:normal;line-height:1.35}
+  .addr-pop .l1,.addr-pop .l2{display:block}
+  .addr-pop .l1 i{font-style:normal;color:var(--gray);margin:0 2px}
+  .addr-pop .l2{font-size:12px;color:var(--gray)}
+  .addr-pop b{font-weight:600;color:var(--purple)}
+  .addr-pop .dd-it .pr{font-weight:500;color:var(--ink2)}
   .dd-empty{padding:14px 10px;color:var(--gray);font-size:12.5px;text-align:center}
   /* ===== modal (reissue) ===== */
   .modal{position:fixed;inset:0;z-index:85;background:rgba(18,18,20,.35);display:grid;place-items:center;padding:20px}
@@ -2482,7 +2491,7 @@ function renderForm(){
   S.fields.forEach(([k,label,type='text',full])=>{
     if(k==='#'){h+=`<div class="sec">${ic(SEC_ICON[label]||'file')}${label}</div>`;return}
     const v=x[k]??'', fi=ic(k==='name'&&sTab!=='customers'?(sTab==='services'?'box':'user'):(FIELD_ICON[k]||'file'));
-    if(type==='textarea')h+=`<div class="f ${full?'full':''}"><label>${label}</label><div class="inp">${fi}<textarea rows="3" data-k="${k}">${esc(v)}</textarea></div></div>`;
+    if(type==='textarea')h+=`<div class="f ${full?'full':''}"><label>${label}</label><div class="inp">${fi}<textarea rows="3" data-k="${k}"${k==='addr'?' placeholder="บ้านเลขที่ ถนน แล้วพิมพ์ ตำบล อำเภอ จังหวัด หรือรหัสไปรษณีย์ ระบบจะแนะนำให้เลือก"':''}>${esc(v)}</textarea></div></div>`;
     else if(type==='check')h+=`<label class="f chk ${full?'full':''}"><input type="checkbox" data-k="${k}" ${v?'checked':''}>${ic('star')}${label}</label>`;
     else if(type==='bank'){const opts=[...BANKS];if(v&&!opts.some(b=>bankKey(b)===bankKey(v)))opts.push(v);
       h+=`<div class="f"><label>${label}</label><select data-k="bankName" class="banksel">${opts.map(b=>`<option value="${esc(b)}" ${bankKey(b)===bankKey(v)?'selected':''}>${esc(b)}</option>`).join('')}<option value="__other">อื่น ๆ (พิมพ์ชื่อเอง)…</option></select>
@@ -2894,7 +2903,97 @@ if(!RM.matches){
   setTimeout(()=>play($('#mono'),'flip'),500);
 }
 if(document.fonts)document.fonts.ready.then(()=>{document.querySelectorAll('textarea.ed').forEach(autosize);fit()});
+/* ===== Thai address autocomplete (ตำบล / อำเภอ / จังหวัด / รหัสไปรษณีย์) ===== */
+(()=>{
+  let DB=null;
+  const BKK='กรุงเทพมหานคร';
+  function data(){
+    if(DB||!window.TH_ADDR)return DB;
+    const P=TH_ADDR.p.split('~'),A=TH_ADDR.a.split('~').map(s=>{const[a,p]=s.split('|');return{a,p:P[+p]}});
+    DB=TH_ADDR.d.split('~').map(s=>{const[d,ai,z]=s.split('|'),A1=A[+ai];return{d,a:A1.a,p:A1.p,z}});
+    return DB;
+  }
+  const PRE=[['ตำบล','d'],['ต.','d'],['แขวง','d'],['อำเภอ','a'],['อ.','a'],['เขต','a'],['จังหวัด','p'],['จ.','p']];
+  const SKIP=/^(ซ\.|ซอย|ถ\.|ถนน|ม\.|หมู่|เลขที่|บ้านเลขที่|อาคาร|ชั้น|ห้อง|โทร)/;
+  function parse(tok){
+    if(/^\d{4,5}$/.test(tok))return{f:'z',q:tok};
+    for(const[p,f]of PRE)if(tok.startsWith(p))return{f,q:tok.slice(p.length),pre:1};
+    if(SKIP.test(tok)||/\d/.test(tok))return null;
+    return{f:'*',q:tok};
+  }
+  const fmt=r=>r.p===BKK?`แขวง${r.d} เขต${r.a} ${r.p} ${r.z}`:`ต.${r.d} อ.${r.a} จ.${r.p} ${r.z}`;
+  function search(filters){
+    const db=data();if(!db)return[];
+    const out=[];
+    for(const r of db){
+      let score=0,ok=true;
+      for(const{f,q}of filters){
+        if(!q){continue}
+        if(f==='z'){if(!String(r.z).startsWith(q)){ok=false;break}continue}
+        const fs=f==='*'?['d','a','p']:[f];let best=9;
+        fs.forEach((k,i)=>{const v=r[k];const j=v.indexOf(q);if(j===0)best=Math.min(best,i*2+(v===q?0:1));else if(j>0&&q.length>=3)best=Math.min(best,6+i)});
+        if(best===9){ok=false;break}score+=best;
+      }
+      if(ok)out.push([score,r]);
+    }
+    return out.sort((x,y)=>x[0]-y[0]||x[1].d.length-y[1].d.length).slice(0,40).map(x=>x[1]);
+  }
+  // find the trailing address words before the caret
+  function context(el){
+    const pos=el.selectionStart,txt=el.value.slice(0,pos);
+    if(pos!==el.selectionEnd||/\s$/.test(txt))return null;
+    const re=/\S+/g,toks=[];let m;while((m=re.exec(txt)))toks.push({s:m.index,t:m[0]});
+    if(!toks.length)return null;
+    const last=toks[toks.length-1],lp=parse(last.t);
+    if(!lp||(lp.f!=='z'&&[...lp.q].length<2&&!lp.pre))return null;
+    const filters=[lp];let start=last.s;
+    for(let i=toks.length-2;i>=0;i--){const p=parse(toks[i].t);if(!p||!p.pre&&p.f!=='z')break;filters.unshift(p);start=toks[i].s}
+    if(filters.every(f=>!f.q))return null;
+    return{start,end:pos,filters};
+  }
+  const hl=(v,qs)=>{const q=qs.find(q=>q&&v.startsWith(q))||qs.find(q=>q&&q.length>=3&&v.includes(q));
+    if(!q)return esc(v);const i=v.indexOf(q);return esc(v.slice(0,i))+'<b>'+esc(q)+'</b>'+esc(v.slice(i+q.length))};
+  let pop=null,el=null,ctx=null,items=[],act=0;
+  function close(){if(!pop)return;const p=pop;pop=null;items=[];p.classList.add('out');setTimeout(()=>p.remove(),140)}
+  function pick(r){
+    const v=el.value,ins=fmt(r),after=v.slice(ctx.end).replace(/^\S*/,'');
+    el.value=v.slice(0,ctx.start)+ins+after;const c=ctx.start+ins.length;el.setSelectionRange(c,c);
+    close();el.dispatchEvent(new Event('input',{bubbles:true,cancelable:true}));el.focus();
+    if(typeof flash==='function')flash('ใส่ที่อยู่ · '+(r.p===BKK?'แขวง':'ต.')+r.d);
+  }
+  function setAct(i){act=i;items.forEach((x,j)=>x.classList.toggle('act',j===act));items[act]?.scrollIntoView({block:'nearest'})}
+  function show(target){
+    el=target;ctx=context(el);
+    const res=ctx?search(ctx.filters):[];
+    if(!res.length){close();return}
+    if(!pop){pop=document.createElement('div');pop.className='dd-pop wide addr-pop';document.body.appendChild(pop)}
+    const qs=ctx.filters.map(f=>f.q);
+    pop.innerHTML=`<div class="addr-hd">${ic('pin')}เลือกที่อยู่ <span>↑↓ แล้วกด Enter</span></div><div class="dd-list"></div>`;
+    const list=pop.querySelector('.dd-list');
+    items=res.map((r,i)=>{const b=document.createElement('button');b.type='button';b.className='dd-it';b.style.setProperty('--d',Math.min(i,10)*14+'ms');
+      const bk=r.p===BKK;
+      b.innerHTML=`<span class="av">${ic('pin')}</span><span class="tx"><span class="l1">${bk?'แขวง':'ต.'}${hl(r.d,qs)} <i>›</i> ${bk?'เขต':'อ.'}${hl(r.a,qs)}</span><span class="l2">${bk?'':'จ.'}${hl(r.p,qs)}</span></span><span class="pr">${hl(String(r.z),qs)}</span>`;
+      b.onmousedown=e=>e.preventDefault();b.onclick=()=>pick(r);list.appendChild(b);return b});
+    setAct(0);
+    const rc=el.getBoundingClientRect(),W=Math.min(Math.max(rc.width,340),420),H=pop.offsetHeight;
+    let left=Math.max(10,Math.min(rc.left,innerWidth-W-10)),top=rc.bottom+6;const up=top+H>innerHeight-10&&rc.top-H-6>10;
+    if(up)top=rc.top-H-6;pop.classList.toggle('up',up);
+    pop.style.left=left+'px';pop.style.top=top+'px';pop.style.width=W+'px';
+  }
+  const isAddr=t=>t&&t.tagName==='TEXTAREA'&&(/\.addr$/.test(t.dataset.f||'')||t.dataset.k==='addr');
+  document.addEventListener('input',e=>{if(isAddr(e.target)&&e.isTrusted!==false&&!e.cancelable)show(e.target)},true);
+  document.addEventListener('keydown',e=>{
+    if(!pop||e.target!==el)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setAct((act+(e.key==='ArrowDown'?1:-1)+items.length)%items.length)}
+    else if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();e.stopPropagation();items[act]?.click()}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}
+  },true);
+  document.addEventListener('focusout',e=>{if(e.target===el)setTimeout(close,120)});
+  addEventListener('resize',close);document.addEventListener('scroll',e=>{if(pop&&!pop.contains(e.target))close()},true);
+  window.ThaiAddr={search,fmt};
+})();
 </script>
+<script src="assets/thai-address.js" defer></script>
 <script>
 /* ================= สำเนาถูกต้อง : certified copy tool =================
    Images never leave this device: no upload, no localStorage, cleared when leaving the page.
