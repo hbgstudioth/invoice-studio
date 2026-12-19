@@ -389,6 +389,9 @@
   .sitem .av{grid-row:span 2;width:36px;height:36px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--purple);font-weight:500;font-size:14px}
   .sitem.on .av{background:var(--purple);color:#fff;border-color:var(--purple)}
   .sitem .av .ico{width:16px;height:16px}
+  .sitem .av.lg,.sitem.on .av.lg{background:#fff;overflow:hidden;padding:0}.sitem.on .av.lg{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}
+  .av img{width:100%;height:100%;object-fit:contain;display:block}
+  .ri .av.lg{background:#fff;border:1px solid var(--line);overflow:hidden}
   .tabs button{display:inline-flex;align-items:center;gap:7px}
   .tabs button .ico{width:15px;height:15px}
   .btn{display:inline-flex;align-items:center;gap:7px}
@@ -2541,7 +2544,7 @@ function blankInvoice(){
 /* ================= Master data: customers / issuers / services ================= */
 const SCHEMA={
   customers:{key:KEY_CUS,one:'ลูกค้า',desc:'ข้อมูลลูกค้าที่เลือกใส่ในช่อง "เรียกเก็บจาก" ได้ทันที',
-    fields:[['name','ชื่อลูกค้า / บริษัท','text',1],['addr','ที่อยู่','textarea',1],['tax','เลขผู้เสียภาษี'],['contact','ผู้ติดต่อ'],['email','อีเมล'],['phone','เบอร์โทร']],
+    fields:[['name','ชื่อลูกค้า / บริษัท','text',1],['addr','ที่อยู่','textarea',1],['tax','เลขผู้เสียภาษี'],['contact','ผู้ติดต่อ'],['email','อีเมล'],['phone','เบอร์โทร'],['logo','โลโก้ลูกค้า','image']],
     sub:x=>[x.contact,(x.addr||'').split('\n')[0]].filter(Boolean).join(' · ')},
   issuers:{key:KEY_ISS,one:'ผู้ออกเอกสาร',desc:'ข้อมูลผู้ออกเอกสาร บัญชีรับเงิน และลายเซ็น (ตั้งค่าเริ่มต้นไว้หนึ่งรายการสำหรับใบใหม่)',
     fields:[['name','ชื่อผู้ออกเอกสาร / บริษัท','text',1],['addr','ที่อยู่','textarea',1],['tax','เลขผู้เสียภาษี'],['phone','เบอร์โทร'],['email','อีเมล'],['signName','ชื่อผู้ลงนาม (ใต้ลายเซ็น)'],
@@ -2554,7 +2557,7 @@ const SCHEMA={
     sub:x=>money(x.price)+' บาท'}
 };
 SCHEMA.customers.icon='building';SCHEMA.issuers.icon='user';SCHEMA.services.icon='box';
-const FIELD_ICON={name:'building',addr:'pin',tax:'receipt',contact:'user',email:'mail',phone:'phone',signName:'pen',bankName:'bank',accNo:'hash',accName:'user',promptpay:'qr',signature:'pen',bankLogo:'image',price:'tag',qty:'layers',isDefault:'star'};
+const FIELD_ICON={name:'building',addr:'pin',tax:'receipt',contact:'user',email:'mail',phone:'phone',signName:'pen',bankName:'bank',accNo:'hash',accName:'user',promptpay:'qr',signature:'pen',logo:'image',bankLogo:'image',price:'tag',qty:'layers',isDefault:'star'};
 const SEC_ICON={'บัญชีรับเงิน · PAYMENT':'bank','รูปภาพ · IMAGES':'image'};
 const db=t=>load(SCHEMA[t].key,[]);
 const dbSave=(t,a)=>store(SCHEMA[t].key,a);
@@ -2661,7 +2664,7 @@ function renderSettings(){
   if(sSel==null&&arr.length)sSel=arr[0].id;
   $('#sSearch').placeholder='ค้นหา'+S.one;
   $('#sItems').innerHTML=arr.length?arr.map(x=>`<div class="sitem ${x.id===sSel?'on':''}" data-id="${x.id}">
-      <div class="av">${sTab==='services'?ic('box'):esc([...String(x.name||'?').trim()][0]||'?')}</div>
+      <div class="av${x.logo?' lg':''}">${sTab==='services'?ic('box'):x.logo?`<img src="${x.logo}" alt="">`:esc([...String(x.name||'?').trim()][0]||'?')}</div>
       <div class="t">${esc(String(x.name||'(ไม่มีชื่อ)').split('\n')[0])}${x.isDefault?'<span class="badge">ค่าเริ่มต้น</span>':''}</div>
       <div class="s">${esc(S.sub(x))||'&nbsp;'}</div></div>`).join('')
     :`<div class="sempty">${ic('inbox')}ยังไม่มีข้อมูล${S.one}<br>กด “＋ เพิ่ม” เพื่อเริ่มต้น</div>`;
@@ -2691,7 +2694,7 @@ function renderForm(){
     else if(type==='accounts')h+=`<div class="f full"><label>${ic('bank')}${label}<span class="lhint">เลือกได้ตอนทำเอกสาร</span></label><div class="accs" id="accs"></div>
         <button class="btn" id="accAdd">${ic('plus')}เพิ่มบัญชี</button></div>`;
     else if(type==='banklogo')h+=`<div class="f"><label>${ic('image')}${label}</label><div class="imgbox"><div class="pv sq" id="libPv"></div></div><div class="hint2" id="libHint"></div></div>`;
-    else if(type==='image')h+=`<div class="f"><label>${ic(FIELD_ICON[k])}${label}</label><div class="imgbox"><div class="pv" data-img="${k}">${v?`<img src="${v}">`:'ไม่มีรูป'}</div>
+    else if(type==='image')h+=`<div class="f"><label>${ic(FIELD_ICON[k])}${label}</label><div class="imgbox"><div class="pv${k==='logo'?' sq':''}" data-img="${k}">${v?`<img src="${v}">`:'ไม่มีรูป'}</div>
         ${k==='signature'?`<button class="btn" data-draw="${k}">${ic('pen')}เขียนลายเซ็น</button>`:''}<button class="btn" data-up="${k}">${ic('upload')}อัปโหลด</button><button class="btn danger" data-clr="${k}">${ic('trash')}ลบ</button></div></div>`;
     else h+=`<div class="f ${full?'full':''}"><label>${label}</label><div class="inp">${fi}<input ${type==='number'?'type="number" step="0.01"':''} data-k="${k}" value="${esc(v)}"></div></div>`;
   });
@@ -2773,7 +2776,7 @@ $('#sFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)retur
       const lib=load(KEY_LOGOS,{});lib[n]=d;store(KEY_LOGOS,lib);libTarget=null;
       if(sDraft&&sTab==='issuers'){sDraft.bankLogo='';sForm_upd&&sForm_upd()}else renderSettings();
       renderImages();flash('✓ เก็บโลโก้ '+n+' ลงคลังแล้ว')});return}
-  if(sDraft)readImage(f,500,d=>{sDraft[sImgKey]=d;$(`[data-img=${sImgKey}]`).innerHTML=`<img src="${d}">`})};
+  if(sDraft)readImage(f,sImgKey==='logo'?300:500,d=>{sDraft[sImgKey]=d;$(`[data-img=${sImgKey}]`).innerHTML=`<img src="${d}">`})};
 function renderBanks(){
   const lib=load(KEY_LOGOS,{});
   const names=[...BANKS];[...Object.keys(lib),...db('issuers').map(x=>x.bankName)].forEach(n=>{if(n&&!names.some(b=>bankKey(b)===bankKey(n)))names.push(n)});
@@ -2975,7 +2978,8 @@ function openReissue(){
     const items=x.items.filter(i=>i.desc||+i.price).map(i=>String(i.desc).split('\n')[0]).join(', ');
     const el=document.createElement('div');el.className='ri';
     el.innerHTML=`<div class="av"></div><div class="t"></div><button class="btn pri go">${ic('repeat')}ออกใบเดือนนี้</button><div class="s"></div>`;
-    el.querySelector('.av').textContent=[...x.customer.name][0];
+    const lg=db('customers').find(c=>c.name===x.customer.name)?.logo,av=el.querySelector('.av');
+    if(lg){av.classList.add('lg');av.innerHTML=`<img src="${lg}" alt="">`}else av.textContent=[...x.customer.name][0];
     const t=el.querySelector('.t');t.textContent=x.customer.name;
     if(done){const b=document.createElement('span');b.className='done';b.textContent='ออกแล้วเดือนนี้ #'+done.number;t.appendChild(b)}
     el.querySelector('.s').textContent=`${money(x.total)} บาท · ล่าสุด #${x.number} ${thaiDate(x.date)} · ${items}`;
@@ -2989,7 +2993,8 @@ $('#btnRe').onclick=openReissue;
 const DD=[];
 function ddIcon(sel,o){if(o.value==='__manage')return ic('gear');if(o.dataset.i)return ic(o.dataset.i);
   if(sel.classList.contains('banksel')){if(o.value==='__other')return ic('plus');const lg=bankLogoFor(o.value);return lg?`<img src="${lg}" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`:ic('bank')}if(sel.id==='pickService'||(sel.id==='pickService'))return ic('box');
-  if(sel.id==='fMonth')return ic('calendar');const t=o.text.trim();return o.value?esc([...t][0]||'·'):ic(sel.id==='pickIssuer'?'user':'building')}
+  if(sel.id==='fMonth')return ic('calendar');
+  if(sel.id==='pickCustomer'||sel.id==='fCus'){const c=db('customers').find(y=>y.id===o.value||y.name===o.value);if(c&&c.logo)return`<img src="${c.logo}" style="width:100%;height:100%;object-fit:contain;background:#fff">`}const t=o.text.trim();return o.value?esc([...t][0]||'·'):ic(sel.id==='pickIssuer'?'user':'building')}
 function makeDD(sel,{big=false,icon=null}={}){
   const b=document.createElement('button');b.type='button';b.className='dd-btn'+(big?' big':'')+(sel.classList.contains('no-print')?' no-print':'');
   b.innerHTML=(icon?ic(icon):'')+'<span class="lb"></span>'+ic('chevron').replace('class="ico"','class="ico cv"');
