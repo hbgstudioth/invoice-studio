@@ -1022,8 +1022,39 @@ const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);r
 const thaiDate=s=>s?new Date(s+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}):'';
 const getPath=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
 const setPath=(o,p,v)=>{const ks=p.split('.'),l=ks.pop();ks.reduce((a,k)=>(a[k]??={}),o)[l]=v};
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('บันทึกไม่สำเร็จ: '+e.message);return false}try{window.__cloudPush&&window.__cloudPush(k,v)}catch(e){console.error(e)}return true};
+/* Images (signature, bank logos) are kept once in KEY_IMG and referenced as "img:<hash>",
+   so hundreds of invoices sharing one signature don't fill the ~5 MB browser storage. */
+const KEY_IMG='invoiceApp.images.v1';
+let IMG=null;
+const imgPool=()=>IMG??=(()=>{try{return JSON.parse(localStorage.getItem(KEY_IMG))||{}}catch{return{}}})();
+const imgHash=t=>{let a=0x811c9dc5,b=7;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,16777619);b=(Math.imul(b,31)+c)|0}return(a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
+function lsGet(k){const t=localStorage.getItem(k);if(t==null)return null;const P=imgPool();
+  return JSON.parse(t,(_,v)=>typeof v==='string'&&v.startsWith('img:')&&P[v.slice(4)]?P[v.slice(4)]:v)}
+function imgGC(extraKey,extraVal){const P=imgPool(),used=new Set();
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k===KEY_IMG||!k.startsWith('invoiceApp.'))continue;
+    const t=k===extraKey?extraVal:localStorage.getItem(k);(t||'').replace(/"img:([0-9a-z]+)"/g,(_,h)=>used.add(h))}
+  if(extraKey&&!localStorage.getItem(extraKey))(extraVal||'').replace(/"img:([0-9a-z]+)"/g,(_,h)=>used.add(h));
+  let n=0;for(const h of Object.keys(P))if(!used.has(h)){delete P[h];n++}return n}
+function lsSet(k,v){const P=imgPool();let added=false;
+  const t=JSON.stringify(v,(_,x)=>{if(typeof x==='string'&&x.length>1500&&x.startsWith('data:image/')){const h=imgHash(x);if(!P[h]){P[h]=x;added=true}return'img:'+h}return x});
+  const old=localStorage.getItem(k);
+  try{localStorage.setItem(k,t);if(added)localStorage.setItem(KEY_IMG,JSON.stringify(P))}
+  catch(e){
+    try{if(imgGC(k,t)||!added){localStorage.setItem(k,t);localStorage.setItem(KEY_IMG,JSON.stringify(P));return}}catch{}
+    try{old==null?localStorage.removeItem(k):localStorage.setItem(k,old)}catch{}
+    IMG=null;
+    if(e&&/quota/i.test(e.name+e.message))throw new Error('พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม ลองลบใบเก่าที่ไม่ใช้ หรือสำรองข้อมูลแล้วลบออก');
+    throw e}
+}
+window.lsGet=lsGet;window.lsSet=lsSet;
+(function imgMigrate(){if(localStorage.getItem('invoiceApp.imgpool.v1'))return;
+  const keys=[KEY_LIST,KEY_DRAFT,KEY_PROFILE,KEY_ISS,KEY_CUS,KEY_LOGOS]
+    .map(k=>[k,(localStorage.getItem(k)||'').length]).sort((a,b)=>b[1]-a[1]);
+  try{for(const[k,len]of keys)if(len){const v=lsGet(k);if(v!=null)lsSet(k,v)}
+    if(imgGC())localStorage.setItem(KEY_IMG,JSON.stringify(imgPool()));
+    localStorage.setItem('invoiceApp.imgpool.v1','1')}catch(e){console.error('image migrate',e)}})();
+const load=(k,d)=>{try{return lsGet(k)??d}catch{return d}};
+const store=(k,v)=>{try{lsSet(k,v)}catch(e){alert('บันทึกไม่สำเร็จ: '+e.message);return false}try{window.__cloudPush&&window.__cloudPush(k,v)}catch(e){console.error(e)}return true};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* QRCode for JavaScript — Copyright (c) 2009 Kazuhiko Arase — MIT license (via qrcode-terminal) */
 var QRLib=(function(){var M={};function req(n){n=n.replace(/^\.\//,"").replace(/\.js$/,"");var m=M[n];if(!m.l){m.l=1;m.f(m.e={exports:{}},req);m.x=m.e.exports}return m.x}
@@ -3462,7 +3493,7 @@ const SCOPE='https://www.googleapis.com/auth/drive.file';
 const D='https://www.googleapis.com/drive/v3',U='https://www.googleapis.com/upload/drive/v3';
 const LISTS={'invoiceApp.invoices.v1':'invoices','invoiceApp.customers.v1':'customers','invoiceApp.issuers.v1':'issuers','invoiceApp.services.v1':'services'};
 const METAS={'invoiceApp.profile.v1':'profile','invoiceApp.draft.v1':'draft','invoiceApp.banklogos.v1':'banklogos'};
-const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const get=k=>{try{return window.lsGet(k)}catch{return null}};
 const st=Object.assign({on:false,email:null,fileId:null,version:null,dirty:false},get(SKEY)||{});
 const saveSt=()=>{try{localStorage.setItem(SKEY,JSON.stringify(st))}catch{}};
 
@@ -3508,12 +3539,12 @@ async function main(){
       let a=Array.isArray(remote[n])?remote[n]:[];
       if(merge){const m=new Map(a.map(x=>[x.id,x]));(get(k)||[]).forEach(x=>m.set(x.id,x));a=[...m.values()]}
       if(n==='issuers'){let seen=false;a.forEach(y=>{if(y.isDefault){if(seen)y.isDefault=false;seen=true}})}
-      localStorage.setItem(k,JSON.stringify(a));
+      window.lsSet(k,a);
     }
     for(const [k,n] of Object.entries(METAS)){
       let v=remote[n]??null;const l=get(k);
       if(merge&&l!=null)v=n==='banklogos'?{...(v||{}),...l}:l;
-      if(v!=null)localStorage.setItem(k,JSON.stringify(v));
+      if(v!=null)window.lsSet(k,v);
     }
     localStorage.setItem('invoiceApp.seed.scblogo','1');
   }
