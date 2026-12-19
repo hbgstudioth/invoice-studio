@@ -567,16 +567,28 @@
   .cp-warn .ico{width:14px;height:14px;flex:none}
   .cp-warn b{font-weight:500}
   .cp-body{flex:1;display:grid;grid-template-columns:410px 1fr;min-height:0}
-  .cp-ctl{overflow:auto;padding:18px 18px 60px;border-right:1px solid var(--line);background:#fcfcfd}
+  .cp-ctl{overflow:auto;padding:12px 12px 40px;border-right:1px solid var(--line);background:#fcfcfd}
   .cp-view{overflow:auto;padding:24px 24px 60px;display:flex;flex-direction:column;align-items:center;gap:14px;background:#f4f4f7}
-  .cp-step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,10,40,.04)}
-  .cp-step h4{margin:0 0 10px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:10px}
+  .cp-step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(20,10,40,.04)}
+  .cp-step h4{margin:0 0 9px;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:10px}
   .cp-step h4 .n{width:22px;height:22px;border-radius:7px;background:var(--psoft);color:var(--purple);display:grid;place-items:center;font-size:12px;font-weight:500;flex:none}
   .cp-step h4 small{margin-left:auto;font-size:11px;color:var(--gray);font-weight:300}
-  .cp-step.off{opacity:.5;pointer-events:none}
-  .cp-drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed #cfc6de;border-radius:14px;padding:18px 12px;text-align:center;color:var(--ink2);font-size:13px;background:#fbf9fe;cursor:pointer;transition:background .15s,border-color .15s}
-  .cp-drop .ico{width:26px;height:26px;color:var(--purple);stroke-width:1.5}
-  .cp-drop small{color:var(--gray);font-size:11.5px}
+  .cp-step.off{opacity:.5;pointer-events:none;padding-bottom:11px}
+  .cp-step.off>:not(h4){display:none}
+  .cp-step.off h4{margin:0}
+  .cp-uprow{display:flex;gap:8px;align-items:stretch}
+  .cp-uprow .cp-drop{flex:1}
+  .cp-cam{flex:none;width:48px;justify-content:center;padding:0 !important;border-radius:12px !important}
+  .cp-more{margin-top:8px}
+  .cp-more summary{cursor:pointer;font-size:12px;color:var(--purple);list-style:none;display:inline-flex;align-items:center;gap:4px}
+  .cp-more summary::-webkit-details-marker{display:none}
+  .cp-more summary::before{content:'▸';font-size:10px;transition:transform .15s}
+  .cp-more[open] summary::before{transform:rotate(90deg)}
+  .cp-more .cp-sl:first-of-type{margin-top:6px}
+  .cp-drop{display:flex;align-items:center;gap:10px;border:1.5px dashed #cfc6de;border-radius:12px;padding:10px 12px;text-align:left;color:var(--ink2);font-size:13px;background:#fbf9fe;cursor:pointer;transition:background .15s,border-color .15s}
+  .cp-drop .ico{flex:none;width:22px;height:22px;color:var(--purple);stroke-width:1.5}
+  .cp-drop b{display:block;font-weight:500;font-size:13px}
+  .cp-drop small{color:var(--gray);font-size:11px}
   .cp-drop.over{background:var(--psoft);border-color:var(--purple)}
   .cp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .cp-row.mt{margin-top:10px}
@@ -595,9 +607,9 @@
   .cp-info b{color:var(--ink2);font-weight:500}
   .cp-crop{display:block;width:100%;border-radius:12px;background:#2b2a30;touch-action:none;cursor:crosshair}
   .cp-dark{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .cp-dark .btn{justify-content:center;padding:11px 10px;font-size:14px}
+  .cp-dark .btn{justify-content:center;padding:8px 10px;font-size:13px}
   .cp-dark .btn .ico{width:17px;height:17px}
-  .cp-sl{display:grid;grid-template-columns:78px 1fr 40px;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--ink2)}
+  .cp-sl{display:grid;grid-template-columns:78px 1fr 40px;align-items:center;gap:10px;margin-top:6px;font-size:12px;color:var(--ink2)}
   .cp-sl output{font-variant-numeric:tabular-nums;text-align:right;color:var(--purple);font-weight:500}
   .cp-sl input[type=range]{width:100%;accent-color:var(--purple)}
   .cp-lnk{border:0;background:none;color:var(--purple);font-size:12px;cursor:pointer;padding:0;margin-top:10px}
@@ -800,9 +812,9 @@
     <div class="cp-ctl">
       <div class="cp-step">
         <h4><span class="n">1</span>อัปโหลดรูป<small>1 รูป = 1 หน้า</small></h4>
-        <label class="cp-drop" id="cpDrop"><i data-i="image"></i><span>ลากรูปมาวาง หรือคลิกเพื่อเลือก</span><small>ใส่ได้หลายรูป · JPG / PNG / HEIC จากมือถือ</small>
+        <div class="cp-uprow"><label class="cp-drop" id="cpDrop"><i data-i="image"></i><span><b>ลากรูปมาวาง หรือคลิกเลือก</b><small>หลายรูปได้ · JPG / PNG / HEIC</small></span>
           <input type="file" id="cpFile" accept="image/*" multiple hidden></label>
-        <div class="cp-row mt"><button class="btn grow1" id="cpCam"><i data-i="camera"></i>ถ่ายรูปจากมือถือ</button></div>
+        <button class="btn cp-cam" id="cpCam" title="ถ่ายรูปจากมือถือ"><i data-i="camera"></i></button></div>
         <input type="file" id="cpCamFile" accept="image/*" capture="environment" hidden>
         <div class="cp-pages" id="cpPages"></div>
       </div>
@@ -830,19 +842,21 @@
       <div class="cp-step need">
         <h4><span class="n">4</span>ปรับแบบถ่ายเอกสาร</h4>
         <div class="cp-dark"><button class="btn dark" id="cpDarker"><i data-i="contrast"></i>เข้มขึ้น</button><button class="btn" id="cpLighter"><i data-i="sun"></i>จางลง</button></div>
+        <details class="cp-more"><summary>ปรับละเอียด</summary>
         <label class="cp-sl">จุดดำ<input type="range" id="cpBlack" min="60" max="210" step="1"><output></output></label>
         <label class="cp-sl">จุดขาว<input type="range" id="cpWhite" min="180" max="255" step="1"><output></output></label>
         <label class="cp-sl">ความเข้มกลาง<input type="range" id="cpGamma" min="1" max="2.6" step="0.05"><output></output></label>
         <label class="cp-sl">ความคม<input type="range" id="cpSharp" min="0" max="2" step="0.1"><output></output></label>
-        <button class="cp-lnk" id="cpLvReset">คืนค่าเริ่มต้น</button>
+        <button class="cp-lnk" id="cpLvReset">คืนค่าเริ่มต้น</button></details>
       </div>
       <div class="cp-step need">
         <h4><span class="n">5</span>ข้อความคาด<small>ลากบนพรีวิวเพื่อย้าย</small></h4>
         <span class="cp-lbl">บรรทัด 1</span><input class="cp-in" id="cpL1">
         <span class="cp-lbl">บรรทัด 2 (วัตถุประสงค์)</span><input class="cp-in" id="cpL2">
         <div class="cp-chips" id="cpChips"></div>
+        <details class="cp-more"><summary>มุมเอียงและขนาด</summary>
         <label class="cp-sl">มุมเอียง<input type="range" id="cpAng" min="-45" max="45" step="1"><output></output></label>
-        <label class="cp-sl">ขนาด<input type="range" id="cpSize" min="40" max="220" step="5"><output></output></label>
+        <label class="cp-sl">ขนาด<input type="range" id="cpSize" min="40" max="220" step="5"><output></output></label></details>
         <div class="cp-row mt"><button class="btn grow1" id="cpAddSt"><i data-i="plus"></i>เพิ่มข้อความคาด</button><button class="btn danger" id="cpDelSt"><i data-i="trash"></i>ลบอันที่เลือก</button></div>
         <div class="cp-alert"><i data-i="alert"></i><span>ห้ามคาดทับ <b>ชื่อ เลขบัญชี เลขบัตร หรือวันเกิด</b> ค่าเริ่มต้นวางไว้ช่วงล่างของเอกสาร ตรวจในพรีวิวทุกครั้งก่อนส่งออก</span></div>
       </div>
@@ -854,12 +868,9 @@
         <button class="cp-lnk" id="cpGoSet">แก้ลายเซ็น / ชื่อ ในหน้าตั้งค่า (รูปที่อัปโหลดจะถูกล้าง)</button>
       </div>
       <div class="cp-step">
-        <h4><span class="n">7</span>ความรู้สึกแบบสแกน</h4>
-        <label class="cp-sw" style="margin-top:0"><span>ใส่เม็ดสแกนและเอียงหน้าเล็กน้อย</span><span class="switch"><input type="checkbox" id="cpScan"><i></i></span></label>
-      </div>
-      <div class="cp-step">
-        <h4><span class="n">8</span>ชื่อไฟล์</h4>
-        <input class="cp-in" id="cpName">
+        <h4><span class="n">7</span>ไฟล์ที่ได้</h4>
+        <label class="cp-sw" style="margin-top:0"><span>ให้ดูเหมือนสแกน (เม็ดและเอียงเล็กน้อย)</span><span class="switch"><input type="checkbox" id="cpScan"><i></i></span></label>
+        <span class="cp-lbl">ชื่อไฟล์</span><input class="cp-in" id="cpName">
         <div class="cp-info">ใช้ได้เฉพาะตัวอักษร ตัวเลข _ - และช่องว่าง · เว้นว่างไว้เพื่อตั้งชื่ออัตโนมัติ</div>
       </div>
     </div>
