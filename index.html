@@ -507,6 +507,11 @@
   .ri .s{font-size:12px;color:var(--gray);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ri .go{grid-row:span 2}
   .ri .done{display:inline-block;font-size:10.5px;color:#2e7d4f;background:#e3f5ea;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:400}
+  .modal.ask{z-index:140}.ask .mbox{width:min(440px,100%)}.ask header{align-items:flex-start;padding-bottom:4px}
+  .ask header p{font-size:13px;line-height:1.55;margin-top:4px}.ask header .tile.red{background:#fdecec;color:#b2233a}
+  .ask-in{padding:10px 24px 2px}.ask-in .cp-in{font-size:14px;padding:11px 13px}.ask-in .cp-in:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--psoft)}
+  .ask footer{display:flex;justify-content:flex-end;gap:8px;padding:16px 24px 20px}
+  .btn.red{background:#b2233a;border-color:#8f1b2e;color:#fff}.btn.red:hover{background:#951c30}
   /* autosave indicator */
   .autoinfo{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--gray);padding:0 10px 8px;white-space:nowrap}
   .autoinfo .dot{width:7px;height:7px}
@@ -2461,6 +2466,20 @@ function typeText(el,text,speed=34){
   let i=0;el.textContent='';const c=document.createElement('span');c.className='caret';
   const step=()=>{el.textContent=parts.slice(0,++i).join('');el.appendChild(c);if(i<parts.length)setTimeout(step,speed);else setTimeout(()=>c.remove(),900)};step();
 }
+/* in-app dialog instead of the browser's confirm()/prompt(): uiAsk({title,text,icon,input,ok,danger}) → true/false, or the text / null with input */
+function uiAsk(o){return new Promise(done=>{
+  const m=document.createElement('div');m.className='modal ask';
+  m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><header><div class="tile${o.danger?' red':''}">${ic(o.icon||(o.danger?'trash':'alert'))}</div><div><h3>${esc(o.title)}</h3>${o.text?`<p>${esc(o.text).replace(/\n/g,'<br>')}</p>`:''}</div></header>
+    ${o.input!=null?`<div class="ask-in"><input class="cp-in" value="${esc(o.input)}" maxlength="120"></div>`:''}
+    <footer><button class="btn" data-a="0">${esc(o.cancel||'ยกเลิก')}</button><button class="btn ${o.danger?'red':'pri'}" data-a="1">${esc(o.ok||'ตกลง')}</button></footer></div>`;
+  document.body.appendChild(m);const inp=m.querySelector('input'),prev=document.activeElement;
+  const end=a=>{document.removeEventListener('keydown',key,true);m.remove();prev&&prev.focus&&prev.focus();done(o.input!=null?(a?inp.value.trim():null):a)};
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();end(false)}else if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();end(true)}};
+  document.addEventListener('keydown',key,true);
+  m.onclick=e=>{const b=e.target.closest('[data-a]');if(b)end(b.dataset.a==='1');else if(e.target===m)end(false)};
+  if(!RM.matches)play(m.querySelector('.mbox'),'x');
+  setTimeout(()=>{if(inp){inp.focus();inp.select()}else m.querySelector('[data-a="1"]').focus()},30);
+})}
 function flash(m){
   const t=$('#toast'),tx=$('#toastText');clearTimeout(flash.t);clearTimeout(flash.u);
   t.classList.toggle('ok',/^✓|แล้ว/.test(m));t.classList.toggle('err',/ไม่สำเร็จ|ผิดพลาด/.test(m));
@@ -2742,8 +2761,8 @@ function saveForm(){
   arr.sort((a,b)=>(b.isDefault?1:0)-(a.isDefault?1:0)||String(a.name).localeCompare(String(b.name),'th'));
   if(dbSave(sTab,arr)){sSel=o.id;sEdit=false;renderSettings();flash('✓ บันทึก'+S.one+'แล้ว')}
 }
-function delForm(){
-  const S=SCHEMA[sTab];if(!confirm(`ลบ${S.one} “${sDraft.name}” ?`))return;
+async function delForm(){
+  const S=SCHEMA[sTab];if(!await uiAsk({title:`ลบ${S.one}นี้?`,text:`“${sDraft.name}” จะถูกลบออก`,ok:'ลบ',danger:true}))return;
   let arr=db(sTab).filter(y=>y.id!==sSel);
   if(sTab==='issuers'&&arr.length&&!arr.some(y=>y.isDefault))arr[0].isDefault=true;
   dbSave(sTab,arr);sSel=null;renderSettings();
@@ -2926,10 +2945,10 @@ function autoSave(){
 }
 
 /* ---------- actions ---------- */
-function save(){
+async function save(){
   const list=load(KEY_LIST,[]);
   const dupe=list.find(x=>x.number===cur.number&&x.id!==cur.id);
-  if(dupe&&!confirm(`เลขที่ ${cur.number} มีอยู่แล้ว (${dupe.customer?.name||'-'}) ต้องการบันทึกซ้ำหรือไม่?`))return;
+  if(dupe&&!await uiAsk({title:`เลขที่ ${cur.number} มีอยู่แล้ว`,text:`ใช้กับลูกค้า ${dupe.customer?.name||'-'} ต้องการบันทึกซ้ำหรือไม่?`,ok:'บันทึกซ้ำ',icon:'alert'}))return;
   const b=$('#btnSave'),sp=b.querySelector('span');b.classList.add('saving');clearTimeout(at);
   if(persist()){renderList();setAuto('ok','บันทึกแล้ว '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.');
     setTimeout(()=>{b.classList.remove('saving');b.classList.add('saved');sp.textContent='บันทึกแล้ว';flash('✓ บันทึกแล้ว · '+cur.number);
@@ -3069,7 +3088,7 @@ function renderList(){
     c.querySelector('.cus').textContent=x.customer?.name||'—';
     c.onclick=()=>{toEditor();cur=normalize(structuredClone(x));fill();store(KEY_DRAFT,cur);openDrawer(false);flash('เปิด #'+x.number)};
     c.querySelector('.rx').onclick=e=>{e.stopPropagation();reissue(x)};
-    c.querySelector('.x').onclick=e=>{e.stopPropagation();if(!confirm(`ลบใบเลขที่ ${x.number}?`))return;
+    c.querySelector('.x').onclick=async e=>{e.stopPropagation();if(!await uiAsk({title:`ลบใบเลขที่ ${x.number}?`,text:'ลบแล้วกู้คืนไม่ได้',ok:'ลบ',danger:true}))return;
       store(KEY_LIST,load(KEY_LIST,[]).filter(y=>y.id!==x.id));renderList()};
     box.appendChild(c);
   });
@@ -3787,10 +3806,10 @@ const cpJobs=()=>{try{return JSON.parse(LS.getItem(KEY_CPJOBS))||[]}catch{return
 const cpJobsPut=a=>LS.setItem(KEY_CPJOBS,JSON.stringify(a));
 function cpJobUrl(rc,max,q){const s=Math.min(1,max/Math.max(rc.width,rc.height)),c=document.createElement('canvas');c.width=Math.round(rc.width*s);c.height=Math.round(rc.height*s);
   const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(rc,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',q);c.width=c.height=0;return u}
-function cpJobSave(){
+async function cpJobSave(){
   if(!cpPages.length){flash('ยังไม่มีรูป อัปโหลดรูปก่อน');return}
   const old=cpJobs().find(j=>j.id===cpJobId),def=cpClean($('#cpName').value)||(old&&old.name)||cpFileName();
-  const name=prompt('ชื่องานที่จะบันทึก',def);if(name==null)return;
+  const name=await uiAsk({title:old?'บันทึกทับงานเดิม':'บันทึกงานสำเนา',text:'เก็บไว้ในเบราว์เซอร์นี้ เปิดมาแก้ต่อได้ที่ขั้นที่ 1',icon:'save',input:def,ok:'บันทึก'});if(name==null)return;
   const id=cpJobId||('j'+Date.now().toString(36)),c={};CP_JOBKEYS.forEach(k=>c[k]=cp[k]);
   const job={id,name:name.trim()||def,cp:c,fname:$('#cpName').value,
     pages:cpPages.map(p=>({img:cpJobUrl(p.rc,3000,.9),q:p.q,type:p.type,stamps:p.stamps,seed:p.seed,r:p.r}))};
@@ -3800,7 +3819,7 @@ function cpJobSave(){
 }
 async function cpJobOpen(id){
   if(id===cpJobId)return;
-  if(cpPages.length&&!confirm('เปิดงานที่บันทึกไว้? รูปที่เปิดอยู่ตอนนี้จะถูกปิด (ถ้ายังไม่ได้กดบันทึกจะหายไป)'))return;
+  if(cpPages.length&&!await uiAsk({title:'เปิดงานที่บันทึกไว้?',text:'รูปที่เปิดอยู่ตอนนี้จะถูกปิด ถ้ายังไม่ได้กดบันทึกจะหายไป',icon:'file',ok:'เปิดงาน'}))return;
   let job;try{job=JSON.parse(LS.getItem(KEY_CPJOB+id))}catch{}
   if(!job){flash('ไม่พบข้อมูลงานนี้');cpJobsPut(cpJobs().filter(j=>j.id!==id));cpJobsList();return}
   const pages=[];
@@ -3814,12 +3833,12 @@ async function cpJobOpen(id){
   Object.assign(cp,job.cp||{});cpSave();$('#cpName').value=job.fname||'';
   cpIssuers();cpRender();flash('เปิดงาน “'+job.name+'” แล้ว');
 }
-function cpJobDel(id){
-  const j=cpJobs().find(x=>x.id===id);if(!j||!confirm(`ลบงานที่บันทึกไว้ “${j.name}” ?`))return;
+async function cpJobDel(id){
+  const j=cpJobs().find(x=>x.id===id);if(!j||!await uiAsk({title:'ลบงานที่บันทึกไว้?',text:`“${j.name}” ลบแล้วกู้คืนไม่ได้`,ok:'ลบ',danger:true}))return;
   LS.removeItem(KEY_CPJOB+id);cpJobsPut(cpJobs().filter(x=>x.id!==id));if(cpJobId===id)cpJobId=null;cpJobsList();
 }
-function cpJobNew(){
-  if(cpPages.length&&!confirm('เริ่มงานใหม่? รูปที่เปิดอยู่จะถูกปิด (งานที่บันทึกไว้ยังอยู่)'))return;
+async function cpJobNew(){
+  if(cpPages.length&&!await uiAsk({title:'เริ่มงานใหม่?',text:'รูปที่เปิดอยู่จะถูกปิด งานที่บันทึกไว้ยังอยู่',icon:'plus',ok:'เริ่มใหม่'}))return;
   cpPages.forEach(p=>{p.rc.width=p.rc.height=0});cpPages=[];cpCur=-1;cpJobId=null;$('#cpName').value='';cpRender();
 }
 function cpJobsList(){
@@ -4008,9 +4027,9 @@ async function main(){
     if(!st.on)return;
     clearTimeout(timer);timer=setTimeout(run,k.includes('draft')?2500:800);
   };
-  $('#clBtn').onclick=()=>{
+  $('#clBtn').onclick=async()=>{
     if(mode==='logout'){
-      if(!confirm('ยกเลิกการเชื่อมต่อ Google Drive?\nข้อมูลยังอยู่ทั้งในเบราว์เซอร์นี้และในไฟล์บน Drive'))return;
+      if(!await uiAsk({title:'ยกเลิกการเชื่อมต่อ Google Drive?',text:'ข้อมูลยังอยู่ทั้งในเบราว์เซอร์นี้และในไฟล์บน Drive',icon:'alert',ok:'ยกเลิกการเชื่อมต่อ',cancel:'ไม่ใช่'}))return;
       if(token)try{google.accounts.oauth2.revoke(token,()=>{})}catch{}
       dropToken();Object.assign(st,{on:false,email:null,fileId:null,version:null});saveSt();window.__cloudUser=null;
       ui('off','ยังไม่ได้เชื่อมต่อ','ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น','เข้าสู่ระบบด้วย Google',true,'login');
