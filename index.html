@@ -634,6 +634,7 @@
   .cp-job .tx small{color:var(--ink2)}
   .cp-job .x{border:0;background:none;color:var(--ink2);cursor:pointer;padding:4px;border-radius:6px}.cp-job .x:hover{color:#d33;background:#fdecec}
   .cp-lnk{border:0;background:none;color:var(--purple);font-size:12px;cursor:pointer;padding:0;margin-top:10px}
+  .cp-rad{display:flex;align-items:center;gap:10px;margin-top:10px}.cp-rad .cp-chips{margin-top:0}
   .cp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .cp-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:11.5px;cursor:pointer;color:var(--ink2)}
   .cp-chip:hover,.cp-chip.on{border-color:var(--purple);color:var(--purple);background:var(--psoft)}
@@ -861,6 +862,7 @@
           <button class="btn" id="cpRot" title="หมุน 90°"><i data-i="rotate"></i>หมุน 90°</button>
           <button class="btn" id="cpReset" title="วางจุดกลับค่าเริ่มต้น"><i data-i="repeat"></i></button>
         </div>
+        <div class="cp-rad"><span class="cp-lbl">มุมเอกสาร</span><div class="cp-chips" id="cpRad"></div></div>
       </div>
       <div class="cp-step need">
         <h4><span class="n">4</span>ปรับแบบถ่ายเอกสาร</h4>
@@ -3387,13 +3389,89 @@ function cpRotate(){
   p.rc=n;p.gray=null;p.cache=null;p.q=p.q.map(([x,y])=>[1-y,x]);p.q=[p.q[3],p.q[0],p.q[1],p.q[2]];cpRender();
 }
 
-/* ---------- auto edge: downscale → threshold → largest bright blob → extremes of x+y / x−y ---------- */
+/* ---------- auto edge ----------
+   1) ~600 px copy → Otsu threshold → largest bright blob (the paper)
+   2) outer outline of the blob → rough corners → fit a straight line to the middle of each side (ignores rounded corners)
+   3) refine each side on the full-size photo: strongest bright→dark step along the normal, robust line fit, intersect the 4 lines */
+function cpLineFit(pts){ // total least squares → {x,y,dx,dy}
+  const n=pts.length;let mx=0,my=0;for(const[x,y]of pts){mx+=x;my+=y}mx/=n;my/=n;
+  let a=0,b=0,c=0;for(const[x,y]of pts){const u=x-mx,v=y-my;a+=u*u;b+=u*v;c+=v*v}
+  const th=.5*Math.atan2(2*b,a-c);return{x:mx,y:my,dx:Math.cos(th),dy:Math.sin(th)}}
+const cpLineDist=(l,[x,y])=>Math.abs((x-l.x)*l.dy-(y-l.y)*l.dx);
+function cpRobustFit(pts){if(pts.length<2)return null;let l=cpLineFit(pts);
+  for(let k=0;k<2;k++){const r=pts.map(p=>cpLineDist(l,p)),m=[...r].sort((a,b)=>a-b)[r.length>>1],keep=pts.filter((p,i)=>r[i]<=Math.max(1,2.5*m));if(keep.length<2)break;l=cpLineFit(keep)}
+  return l}
+function cpCross(a,b){const d=a.dx*b.dy-a.dy*b.dx;if(Math.abs(d)<1e-6)return null;const t=((b.x-a.x)*b.dy-(b.y-a.y)*b.dx)/d;return[a.x+a.dx*t,a.y+a.dy*t]}
+/* Edge lines: Sobel → Hough (votes only near each pixel's gradient angle) → best 2 + 2 lines whose quad sides are backed by real edges */
+function cpHoughQuad(v,w,h){
+  const n=w*h,mag=new Float32Array(n),ang=new Float32Array(n);let mx=0;
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;
+    const gx=v[i-w+1]+2*v[i+1]+v[i+w+1]-v[i-w-1]-2*v[i-1]-v[i+w-1],gy=v[i+w-1]+2*v[i+w]+v[i+w+1]-v[i-w-1]-2*v[i-w]-v[i-w+1];
+    const m=Math.hypot(gx,gy);mag[i]=m;ang[i]=Math.atan2(gy,gx);if(m>mx)mx=m}
+  const hs=new Uint32Array(256);for(let i=0;i<n;i++)hs[Math.min(255,mag[i]/mx*255|0)]++;
+  let acc=0,hi=255;for(;hi>0;hi--){acc+=hs[hi];if(acc>n*.1)break}const T=Math.max(mx*.06,hi/255*mx);
+  const D=Math.ceil(Math.hypot(w,h)),NR=2*D+1,H=new Float32Array(180*NR),CS=[],SN=[];
+  for(let t=0;t<180;t++){CS[t]=Math.cos(t*Math.PI/180);SN[t]=Math.sin(t*Math.PI/180)}
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(mag[i]<T)continue;
+    let t0=Math.round(ang[i]*180/Math.PI);t0=((t0%180)+180)%180;
+    for(let dt=-3;dt<=3;dt++){const t=(t0+dt+180)%180,r=Math.round(x*CS[t]+y*SN[t])+D;H[t*NR+r]+=1}}
+  const lines=[],minV=Math.min(w,h)*.12;
+  for(let k=0;k<24;k++){let bi=-1,bv=minV;for(let i=0;i<H.length;i++)if(H[i]>bv){bv=H[i];bi=i}if(bi<0)break;
+    const t=(bi/NR)|0,r=bi%NR-D;lines.push({t,r});
+    for(let dt=-5;dt<=5;dt++)for(let dr=-8;dr<=8;dr++){let tt=t+dt,rr=r+dr;if(tt<0){tt+=180;rr=-rr}else if(tt>=180){tt-=180;rr=-rr}const j=rr+D;if(j>=0&&j<NR)H[tt*NR+j]=0}}
+  const L=lines.map(({t,r})=>{const c=CS[t],s=SN[t];return{x:c*r,y:s*r,dx:-s,dy:c,hz:t>=45&&t<135}});
+  const hz=L.filter(l=>l.hz),vt=L.filter(l=>!l.hz);
+  const support=(A,B)=>{const dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,na=Math.atan2(ny,nx);let ok=0,cnt=0;
+    for(let k=0;k<=len;k+=1){const px=A[0]+dx*k/len,py=A[1]+dy*k/len;cnt++;
+      for(let o=-1;o<=1;o++){const x=Math.round(px+nx*o),y=Math.round(py+ny*o);if(x<1||y<1||x>=w-1||y>=h-1)continue;const i=y*w+x;
+        if(mag[i]<T*.5)continue;let d=Math.abs(ang[i]-na)%Math.PI;if(d>Math.PI/2)d=Math.PI-d;if(d<.3){ok++;break}}}
+    return[ok,ok/Math.max(1,cnt)]};
+  const area=q=>{let a=0;for(let i=0;i<4;i++){const[x1,y1]=q[i],[x2,y2]=q[(i+1)%4];a+=x1*y2-x2*y1}return a/2};
+  let best=null,bs=0;
+  for(let a=0;a<hz.length;a++)for(let b=a+1;b<hz.length;b++)for(let c=0;c<vt.length;c++)for(let d=c+1;d<vt.length;d++){
+    let[T1,T2]=[hz[a],hz[b]],[V1,V2]=[vt[c],vt[d]];
+    const pts=[cpCross(T1,V1),cpCross(T1,V2),cpCross(T2,V2),cpCross(T2,V1)];if(!pts.every(Boolean))continue;
+    if(pts.some(([x,y])=>x<-w*.03||y<-h*.03||x>w*1.03||y>h*1.03))continue;
+    // order tl,tr,br,bl around the centre
+    const cx=pts.reduce((s,p)=>s+p[0],0)/4,cy=pts.reduce((s,p)=>s+p[1],0)/4;
+    pts.sort((p,q)=>Math.atan2(p[1]-cy,p[0]-cx)-Math.atan2(q[1]-cy,q[0]-cx));
+    let k0=0;for(let i=1;i<4;i++)if(pts[i][0]+pts[i][1]<pts[k0][0]+pts[k0][1])k0=i;const q=[0,1,2,3].map(i=>pts[(k0+i)%4]);
+    const ar=area(q);if(ar<w*h*.12)continue;
+    let sum=0,minr=1;for(let i=0;i<4;i++){const[o,r]=support(q[i],q[(i+1)%4]);sum+=o;minr=Math.min(minr,r)}
+    if(minr<.3)continue;const sc=sum*(.5+minr);if(sc>bs){bs=sc;best=q}}
+  return best;
+}
 function cpAutoEdge(){
   const p=cpPage();if(!p)return;
-  const s=Math.min(1,320/Math.max(p.rc.width,p.rc.height)),w=Math.max(8,Math.round(p.rc.width*s)),h=Math.max(8,Math.round(p.rc.height*s));
+  const W=p.rc.width,H=p.rc.height,s=Math.min(1,420/Math.max(W,H)),w=Math.max(8,Math.round(W*s)),h=Math.max(8,Math.round(H*s));
   const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(p.rc,0,0,w,h);
-  const d=g.getImageData(0,0,w,h).data,v=new Uint8Array(w*h),hist=new Uint32Array(256);
-  for(let i=0;i<v.length;i++){v[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;hist[v[i]]++}
+  const d=g.getImageData(0,0,w,h).data,v0=new Uint8Array(w*h);
+  for(let i=0;i<v0.length;i++)v0[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
+  const v=cpBlur3(cpBlur3(v0,w,h),w,h);
+  let C=cpHoughQuad(v,w,h);
+  if(!C)C=cpBlobQuad(v,w,h);
+  if(!C){flash('หาขอบไม่เจอ ลองลากจุดมุมเอง');return}
+  // fine: on the full photo, find the strongest step across each side and fit a straight line (middle 76% of the side, so rounded corners don't matter)
+  const G=cpGray(p),px=(x,y)=>{x=x|0;y=y|0;return x<0||y<0||x>=W||y>=H?-1:G[y*W+x]},lim=Math.hypot(W,H)*.02,F=C.map(c=>[c[0]/s,c[1]/s]);
+  const refine=(Q,R,st)=>{const ls=Q.map((A,i)=>{const B=Q[(i+1)%4],dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+      const pts=[];
+      for(let k=1;k<80;k++){const u=.12+.76*k/80,bx=A[0]+dx*u,by=A[1]+dy*u;let bt=0,bv=12;
+        for(let o=-R;o<=R;o++){let a=0,b=0,ok=true;
+          for(let j=1;j<=2;j++){const pi=px(bx+nx*(o-j*st),by+ny*(o-j*st)),po=px(bx+nx*(o+j*st),by+ny*(o+j*st));if(pi<0||po<0){ok=false;break}a+=pi;b+=po}
+          if(ok&&Math.abs(a-b)>bv){bv=Math.abs(a-b);bt=o}}
+        if(bv>12)pts.push([bx+nx*bt,by+ny*bt])}
+      return pts.length>=12?cpRobustFit(pts):cpLineFit([A,B])});
+    const K=ls.map((l,i)=>cpCross(ls[(i+3)%4],l));
+    return K.every(Boolean)&&K.every((k,i)=>Math.hypot(k[0]-F[i][0],k[1]-F[i][1])<lim)?K:Q};
+  // coarse-to-fine: wide search with wide steps, then narrow search with 1–2 px steps
+  C=refine(F,Math.round(4/s),Math.max(1,Math.round(.8/s)));
+  C=refine(C,Math.max(4,Math.round(.8/s)),Math.max(1,Math.round(.25/s)));
+  C=refine(C,Math.max(3,Math.round(.4/s)),1);
+  p.q=C.map(([x,y])=>[Math.min(1,Math.max(0,x/W)),Math.min(1,Math.max(0,y/H))]);p.cache=null;cpRender();flash('✓ วางจุดมุมตามขอบที่พบแล้ว ตรวจอีกครั้งได้');
+}
+/* fallback: largest bright blob (paper on a dark background) → outline → line per side */
+function cpBlobQuad(v,w,h){
+  const hist=new Uint32Array(256);for(let i=0;i<v.length;i++)hist[v[i]]++;
   let sum=0,sB=0,wB=0,best=0,t=128;for(let i=0;i<256;i++)sum+=i*hist[i];
   for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=v.length-wB;if(!wF)break;sB+=i*hist[i];
     const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)**2;if(b>best){best=b;t=i}}
@@ -3403,11 +3481,18 @@ function cpAutoEdge(){
       if(x>0&&!lab[k-1]&&v[k-1]>t){lab[k-1]=L;q[b++]=k-1}if(x<w-1&&!lab[k+1]&&v[k+1]>t){lab[k+1]=L;q[b++]=k+1}
       if(y>0&&!lab[k-w]&&v[k-w]>t){lab[k-w]=L;q[b++]=k-w}if(y<h-1&&!lab[k+w]&&v[k+w]>t){lab[k+w]=L;q[b++]=k+w}}
     if(b>bestN){bestN=b;bestL=L}}
-  if(bestN<w*h*.04){flash('หาขอบไม่เจอ ลองลากจุดมุมเอง');return}
+  if(bestN<w*h*.04)return null;
+  const out=[];
+  for(let y=0;y<h;y++){let a=-1,b=-1;for(let x=0;x<w;x++)if(lab[y*w+x]===bestL){if(a<0)a=x;b=x}if(a>=0)out.push([a,y],[b,y])}
+  for(let x=0;x<w;x++){let a=-1,b=-1;for(let y=0;y<h;y++)if(lab[y*w+x]===bestL){if(a<0)a=y;b=y}if(a>=0)out.push([x,a],[x,b])}
   let tl=[0,0,1e9],br=[0,0,-1e9],tr=[0,0,-1e9],bl=[0,0,1e9];
-  for(let i=0;i<lab.length;i++){if(lab[i]!==bestL)continue;const x=i%w,y=(i/w)|0,s1=x+y,s2=x-y;
-    if(s1<tl[2])tl=[x,y,s1];if(s1>br[2])br=[x,y,s1];if(s2>tr[2])tr=[x,y,s2];if(s2<bl[2])bl=[x,y,s2]}
-  p.q=[tl,tr,br,bl].map(([x,y])=>[(x+.5)/w,(y+.5)/h]);p.cache=null;cpRender();flash('✓ วางจุดมุมตามขอบที่พบแล้ว ตรวจอีกครั้งได้');
+  for(const[x,y]of out){const s1=x+y,s2=x-y;if(s1<tl[2])tl=[x,y,s1];if(s1>br[2])br=[x,y,s1];if(s2>tr[2])tr=[x,y,s2];if(s2<bl[2])bl=[x,y,s2]}
+  let C=[tl,tr,br,bl].map(([x,y])=>[x,y]);const diag=Math.hypot(w,h);
+  for(const band of[.05,.015]){const ls=C.map((A,i)=>{const B=C[(i+1)%4],dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1;
+      const sel=out.filter(([x,y])=>{const u=((x-A[0])*dx+(y-A[1])*dy)/len/len,dd=Math.abs((x-A[0])*dy-(y-A[1])*dx)/len;return u>.15&&u<.85&&dd<diag*band});
+      return sel.length>=4?cpRobustFit(sel):{x:A[0],y:A[1],dx:dx/len,dy:dy/len}});
+    const K=ls.map((l,i)=>cpCross(ls[(i+3)%4],l));if(K.every(Boolean))C=K}
+  return C;
 }
 
 /* ---------- size of the document on paper (mm) ---------- */
@@ -3482,6 +3567,8 @@ function cpDocCanvas(p,dpmm){
 }
 
 /* ---------- stamps (separate layer over the document) ---------- */
+const CP_RAD=[['เหลี่ยม',0],['มนเล็ก',2],['มนกลาง',4],['มนมาก',7]];
+const cpRad=p=>p.r??(CP_TYPES[p.type].card?3:p.type==='book'?4:0);   // corner radius in mm
 function cpDefStamp(p,i=0){return{fx:.42,fy:Math.min(.84,.74+i*.08),ang:cp.ang,s:100}}
 function cpStamps(p){if(!p.stamps)p.stamps=[cpDefStamp(p)];return p.stamps}
 function cpStampGeom(p,st,lay){ // geometry in mm
@@ -3515,9 +3602,10 @@ function cpCompose(p,W,ui){
   const m=W/210,H=W===PX?PY:Math.round(297*m),lay=cpLayout(p),c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
   const dc=cpDocCanvas(p,Math.min(DPMM,m*(ui?1.5:1)));x.imageSmoothingQuality='high';
-  x.save();if(lay.card){x.beginPath();x.roundRect(lay.x*m,lay.y*m,lay.w*m,lay.h*m,3*m);x.clip()}
+  const rad=Math.min(cpRad(p),lay.w/2,lay.h/2)*m;
+  x.save();if(rad){x.beginPath();x.roundRect(lay.x*m,lay.y*m,lay.w*m,lay.h*m,rad);x.clip()}
   x.drawImage(dc,lay.x*m,lay.y*m,lay.w*m,lay.h*m);x.restore();
-  if(lay.card){x.strokeStyle='#9a9a9a';x.lineWidth=Math.max(1,.25*m);x.beginPath();x.roundRect(lay.x*m,lay.y*m,lay.w*m,lay.h*m,3*m);x.stroke()}
+  if(lay.card||rad){x.strokeStyle='#9a9a9a';x.lineWidth=Math.max(1,.25*m);x.beginPath();x.roundRect(lay.x*m,lay.y*m,lay.w*m,lay.h*m,rad);x.stroke()}
   cpStamps(p).forEach((st,i)=>cpDrawStamp(x,p,st,lay,m,ui&&i===cpSel));
   // signature block: line ~25 mm under the document so the signature never covers it
   const iss=cpIssuer(),name=iss?(iss.signName||iss.name||''):'',ly=(lay.y+lay.h+25)*m,cx=105*m;
@@ -3621,6 +3709,7 @@ function cpSync(){
   [['#cpBlack',cp.black,cp.black],['#cpWhite',cp.white,cp.white],['#cpGamma',cp.gamma,(+cp.gamma).toFixed(2)],['#cpSharp',cp.sharp,(+cp.sharp).toFixed(1)]].forEach(([id,v,t])=>{$(id).value=v;cpOut(id,t)});
   if(document.activeElement!==$('#cpL1'))$('#cpL1').value=cp.l1;if(document.activeElement!==$('#cpL2'))$('#cpL2').value=cp.l2;
   $('#cpChips').querySelectorAll('.cp-chip').forEach(b=>b.classList.toggle('on',b.textContent===cp.l2));
+  $('#cpRad').querySelectorAll('.cp-chip').forEach(b=>b.classList.toggle('on',!!p&&+b.dataset.r===cpRad(p)));
   $('#cpNoSig').checked=cp.noSig;$('#cpScan').checked=cp.scan;$('#cpName').placeholder=cpFileName();
   cpSyncStamp();
   document.querySelectorAll('#cert .cp-step.need').forEach(s=>s.classList.toggle('off',!p));
@@ -3640,6 +3729,8 @@ function cpSet(k,v){cp[k]=v;cpSave();cpSync();cpPreviewSoon()}
 (()=>{
   makeDD($('#cpType'),{big:true});makeDD($('#cpIssuer'),{big:true});
   $('#cpChips').innerHTML=CP_PURPOSE.map(t=>`<button class="cp-chip">${t}</button>`).join('');
+  $('#cpRad').innerHTML=CP_RAD.map(([t,r])=>`<button class="cp-chip" data-r="${r}">${t}</button>`).join('');
+  $('#cpRad').onclick=e=>{const b=e.target.closest('.cp-chip'),p=cpPage();if(!b||!p)return;p.r=+b.dataset.r;cpSync();cpPreviewSoon()};
   $('#cpChips').onclick=e=>{const b=e.target.closest('.cp-chip');if(b)cpSet('l2',b.textContent)};
   const drop=$('#cpDrop');
   $('#cpFile').onchange=e=>{cpAddFiles(e.target.files);e.target.value=''};
@@ -3702,7 +3793,7 @@ function cpJobSave(){
   const name=prompt('ชื่องานที่จะบันทึก',def);if(name==null)return;
   const id=cpJobId||('j'+Date.now().toString(36)),c={};CP_JOBKEYS.forEach(k=>c[k]=cp[k]);
   const job={id,name:name.trim()||def,cp:c,fname:$('#cpName').value,
-    pages:cpPages.map(p=>({img:cpJobUrl(p.rc,3000,.9),q:p.q,type:p.type,stamps:p.stamps,seed:p.seed}))};
+    pages:cpPages.map(p=>({img:cpJobUrl(p.rc,3000,.9),q:p.q,type:p.type,stamps:p.stamps,seed:p.seed,r:p.r}))};
   try{LS.setItem(KEY_CPJOB+id,JSON.stringify(job))}catch(e){console.error(e);flash('บันทึกไม่สำเร็จ พื้นที่ในเบราว์เซอร์อาจเต็ม');return}
   const meta={id,name:job.name,updated:Date.now(),pages:cpPages.length,thumb:cpJobUrl(cpPages[0].rc,120,.7)};
   cpJobsPut([meta,...cpJobs().filter(j=>j.id!==id)]);cpJobId=id;cpJobsList();flash('✓ บันทึกงาน “'+meta.name+'” แล้ว · เปิดมาแก้ได้ภายหลัง');
@@ -3716,7 +3807,7 @@ async function cpJobOpen(id){
   for(const pg of job.pages){
     const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=pg.img}).catch(()=>null);if(!im)continue;
     const rc=document.createElement('canvas');rc.width=im.naturalWidth;rc.height=im.naturalHeight;rc.getContext('2d').drawImage(im,0,0);
-    pages.push({rc,gray:null,q:pg.q,type:pg.type,stamps:pg.stamps,seed:pg.seed,cache:null});
+    pages.push({rc,gray:null,q:pg.q,type:pg.type,stamps:pg.stamps,seed:pg.seed,r:pg.r,cache:null});
   }
   cpPages.forEach(p=>{p.rc.width=p.rc.height=0});
   cpPages=pages;cpCur=pages.length?0:-1;cpSel=0;cpJobId=id;
