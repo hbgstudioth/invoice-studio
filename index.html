@@ -179,6 +179,7 @@
   .top{display:grid;grid-template-columns:1fr auto;gap:10mm;align-items:start;margin-top:2mm}
   .issuer .mark{display:flex;align-items:center;gap:10px;margin-bottom:3mm}
   .issuer .mark>#mono{width:9mm;height:9mm;border-radius:2.2mm;background:var(--char);display:grid;place-items:center;color:#fff;font-weight:500;font-size:13pt;position:relative}
+  .issuer .mark>#mono .ico{width:5mm;height:5mm;stroke-width:1.8}
   .issuer .mark>#mono::after{content:"";position:absolute;right:-1.2mm;bottom:-1.2mm;width:3mm;height:3mm;border-radius:50%;background:var(--purple);border:2px solid #fff}
   .issuer .name{font-size:15pt;font-weight:500;letter-spacing:.2px}
   .issuer .meta{font-size:8.5pt;color:var(--ink2);line-height:1.55}
@@ -2360,7 +2361,7 @@ function shows(){
   });
   $('#noteLi').classList.toggle('blank',!(cur.notes||'').trim());
   const n=(cur.issuer.name||'').trim();
-  $('#mono').textContent=n?[...n][0]:'·';
+  if(!$('#mono').firstElementChild)$('#mono').innerHTML=ic('user');
 }
 function renderImages(){
   const img=$('#sigImg');
