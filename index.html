@@ -624,6 +624,15 @@
   .cp-sl{display:grid;grid-template-columns:78px 1fr 40px;align-items:center;gap:10px;margin-top:6px;font-size:12px;color:var(--ink2)}
   .cp-sl output{font-variant-numeric:tabular-nums;text-align:right;color:var(--purple);font-weight:500}
   .cp-sl input[type=range]{width:100%;accent-color:var(--purple)}
+  .cp-jobs:empty{display:none}
+  .cp-jobs{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+  .cp-jobs .jh{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ink2);margin-bottom:6px}
+  .cp-job{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--line);margin-top:6px;cursor:pointer;background:#fff}
+  .cp-job:hover{border-color:var(--purple)}.cp-job.on{border-color:var(--purple);background:#f6f3ff}
+  .cp-job .th{width:34px;height:42px;border-radius:6px;background:#eee center/cover no-repeat;flex:none}
+  .cp-job .tx{flex:1;min-width:0;font-size:12.5px;line-height:1.35}.cp-job .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  .cp-job .tx small{color:var(--ink2)}
+  .cp-job .x{border:0;background:none;color:var(--ink2);cursor:pointer;padding:4px;border-radius:6px}.cp-job .x:hover{color:#d33;background:#fdecec}
   .cp-lnk{border:0;background:none;color:var(--purple);font-size:12px;cursor:pointer;padding:0;margin-top:10px}
   .cp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .cp-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:11.5px;cursor:pointer;color:var(--ink2)}
@@ -812,10 +821,11 @@
   <div class="docbar">
     <div class="db-l">
       <div class="db-title"><b>สำเนาถูกต้อง</b><span class="db-cus" id="cpCount"></span></div>
-      <div class="autoinfo"><span class="dot on"></span><span>ประมวลผลในเครื่องนี้เท่านั้น ไม่ส่งรูปออกไปภายนอก และล้างรูปทิ้งเมื่อออกจากหน้า</span></div>
+      <div class="autoinfo"><span class="dot on"></span><span>ประมวลผลในเครื่องนี้เท่านั้น ไม่ส่งรูปออกไปภายนอก · งานที่กดบันทึกเก็บไว้ในเบราว์เซอร์นี้</span></div>
     </div>
     <div class="db-r">
       <span class="cp-warn"><i data-i="alert"></i><span>ตอนพิมพ์ตั้งเป็น <b>Actual size / 100%</b> ห้ามเลือก Fit to page</span></span>
+      <button class="btn" id="cpSaveJob" title="บันทึกงานนี้ไว้แก้ไขภายหลัง"><i data-i="save"></i>บันทึก</button>
       <button class="btn" id="cpPrint" title="พิมพ์ขนาดจริง"><i data-i="printer"></i>พิมพ์</button>
       <button class="btn dark" id="cpPdf" title="ดาวน์โหลด PDF"><i data-i="download"></i>PDF</button>
     </div>
@@ -829,6 +839,7 @@
         <button class="btn cp-cam" id="cpCam" title="ถ่ายรูปจากมือถือ"><i data-i="camera"></i></button></div>
         <input type="file" id="cpCamFile" accept="image/*" capture="environment" hidden>
         <div class="cp-pages" id="cpPages"></div>
+        <div class="cp-jobs" id="cpJobs"></div>
       </div>
       <div class="cp-step need">
         <h4><span class="n">2</span>ชนิดเอกสาร<small>กำหนดขนาดจริงบนกระดาษ</small></h4>
@@ -3303,7 +3314,7 @@ const CP_DEF={type:'id',book:{w:125,h:87},custom:{w:100,h:70},...CP_LV,l1:'ส�
 const CP_PURPOSE=['ใช้สำหรับสมัครงานเท่านั้น','ใช้สำหรับเปิดบัญชีธนาคารเท่านั้น','ใช้สำหรับทำสัญญาเท่านั้น','ใช้สำหรับติดต่อราชการเท่านั้น','ใช้สำหรับยื่นวีซ่าเท่านั้น'];
 const PX=2480,PY=3508,DPMM=PX/210;           // 300 dpi A4
 let cp={...CP_DEF,...(()=>{try{return JSON.parse(LS.getItem(KEY_CP))||{}}catch{return{}}})()};
-let cpPages=[],cpCur=-1,cpSel=0,cpSigImg=null;var cpOpen=false;
+let cpPages=[],cpCur=-1,cpSel=0,cpSigImg=null,cpJobId=null;var cpOpen=false;
 const cpSave=()=>{clearTimeout(cpSave.t);cpSave.t=setTimeout(()=>{try{LS.setItem(KEY_CP,JSON.stringify(cp))}catch{}},300)};
 const cpPage=()=>cpPages[cpCur];
 
@@ -3314,7 +3325,7 @@ function certOpen(){
   if(!RM.matches)stagger($('#cert .cp-ctl').children,60,35);
 }
 function certClose(){
-  if(!cpOpen)return;cpOpen=false;$('#cert').hidden=true;
+  if(!cpOpen)return;cpOpen=false;$('#cert').hidden=true;cpJobId=null;
   cpPages.forEach(p=>{p.rc.width=p.rc.height=0;p.gray=null;p.cache=null});cpPages=[];cpCur=-1;  // privacy: drop every image
   const c=$('#cpCanvas');c.width=c.height=0;const k=$('#cpCrop');k.width=k.height=0;$('#cpPages').innerHTML='';
   setNav('btnEditor');
@@ -3624,7 +3635,7 @@ function cpSync(){
     el.querySelector('.x').onclick=e=>{e.stopPropagation();pg.rc.width=pg.rc.height=0;cpPages.splice(i,1);cpCur=Math.min(cpCur,cpPages.length-1);cpSync();cpRender()};
     box.appendChild(el)});
 }
-function cpRender(){cpSync();cpCropDraw();cpPreviewSoon()}
+function cpRender(){cpSync();cpCropDraw();cpPreviewSoon();cpJobsList()}
 function cpSet(k,v){cp[k]=v;cpSave();cpSync();cpPreviewSoon()}
 (()=>{
   makeDD($('#cpType'),{big:true});makeDD($('#cpIssuer'),{big:true});
@@ -3676,6 +3687,62 @@ function cpSet(k,v){cp[k]=v;cpSave();cpSync();cpPreviewSoon()}
   document.addEventListener('keydown',e=>{if(cpOpen&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'){e.preventDefault();cpPrint()}},true);
   if(document.fonts)document.fonts.load('600 20px Prompt').then(()=>cpOpen&&cpPreviewSoon());
 })();
+
+/* ---------- saved jobs: kept only in this browser (IndexedDB via LS), not synced to Drive ----------
+   index KEY_CPJOBS = [{id,name,updated,pages,thumb}], each job in KEY_CPJOB+id = {id,name,cp,pages:[{img,q,type,stamps,seed}]} */
+const KEY_CPJOBS='invoiceApp.certjobs.v1',KEY_CPJOB='invoiceApp.certjob.';
+const CP_JOBKEYS=['l1','l2','black','white','gamma','sharp','ang','noSig','scan','issuer','book','custom'];
+const cpJobs=()=>{try{return JSON.parse(LS.getItem(KEY_CPJOBS))||[]}catch{return[]}};
+const cpJobsPut=a=>LS.setItem(KEY_CPJOBS,JSON.stringify(a));
+function cpJobUrl(rc,max,q){const s=Math.min(1,max/Math.max(rc.width,rc.height)),c=document.createElement('canvas');c.width=Math.round(rc.width*s);c.height=Math.round(rc.height*s);
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(rc,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',q);c.width=c.height=0;return u}
+function cpJobSave(){
+  if(!cpPages.length){flash('ยังไม่มีรูป อัปโหลดรูปก่อน');return}
+  const old=cpJobs().find(j=>j.id===cpJobId),def=cpClean($('#cpName').value)||(old&&old.name)||cpFileName();
+  const name=prompt('ชื่องานที่จะบันทึก',def);if(name==null)return;
+  const id=cpJobId||('j'+Date.now().toString(36)),c={};CP_JOBKEYS.forEach(k=>c[k]=cp[k]);
+  const job={id,name:name.trim()||def,cp:c,fname:$('#cpName').value,
+    pages:cpPages.map(p=>({img:cpJobUrl(p.rc,3000,.9),q:p.q,type:p.type,stamps:p.stamps,seed:p.seed}))};
+  try{LS.setItem(KEY_CPJOB+id,JSON.stringify(job))}catch(e){console.error(e);flash('บันทึกไม่สำเร็จ พื้นที่ในเบราว์เซอร์อาจเต็ม');return}
+  const meta={id,name:job.name,updated:Date.now(),pages:cpPages.length,thumb:cpJobUrl(cpPages[0].rc,120,.7)};
+  cpJobsPut([meta,...cpJobs().filter(j=>j.id!==id)]);cpJobId=id;cpJobsList();flash('✓ บันทึกงาน “'+meta.name+'” แล้ว · เปิดมาแก้ได้ภายหลัง');
+}
+async function cpJobOpen(id){
+  if(id===cpJobId)return;
+  if(cpPages.length&&!confirm('เปิดงานที่บันทึกไว้? รูปที่เปิดอยู่ตอนนี้จะถูกปิด (ถ้ายังไม่ได้กดบันทึกจะหายไป)'))return;
+  let job;try{job=JSON.parse(LS.getItem(KEY_CPJOB+id))}catch{}
+  if(!job){flash('ไม่พบข้อมูลงานนี้');cpJobsPut(cpJobs().filter(j=>j.id!==id));cpJobsList();return}
+  const pages=[];
+  for(const pg of job.pages){
+    const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=pg.img}).catch(()=>null);if(!im)continue;
+    const rc=document.createElement('canvas');rc.width=im.naturalWidth;rc.height=im.naturalHeight;rc.getContext('2d').drawImage(im,0,0);
+    pages.push({rc,gray:null,q:pg.q,type:pg.type,stamps:pg.stamps,seed:pg.seed,cache:null});
+  }
+  cpPages.forEach(p=>{p.rc.width=p.rc.height=0});
+  cpPages=pages;cpCur=pages.length?0:-1;cpSel=0;cpJobId=id;
+  Object.assign(cp,job.cp||{});cpSave();$('#cpName').value=job.fname||'';
+  cpIssuers();cpRender();flash('เปิดงาน “'+job.name+'” แล้ว');
+}
+function cpJobDel(id){
+  const j=cpJobs().find(x=>x.id===id);if(!j||!confirm(`ลบงานที่บันทึกไว้ “${j.name}” ?`))return;
+  LS.removeItem(KEY_CPJOB+id);cpJobsPut(cpJobs().filter(x=>x.id!==id));if(cpJobId===id)cpJobId=null;cpJobsList();
+}
+function cpJobNew(){
+  if(cpPages.length&&!confirm('เริ่มงานใหม่? รูปที่เปิดอยู่จะถูกปิด (งานที่บันทึกไว้ยังอยู่)'))return;
+  cpPages.forEach(p=>{p.rc.width=p.rc.height=0});cpPages=[];cpCur=-1;cpJobId=null;$('#cpName').value='';cpRender();
+}
+function cpJobsList(){
+  const box=$('#cpJobs'),a=cpJobs();
+  if(!a.length&&!cpJobId){box.innerHTML='';return}
+  const d=t=>new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+  box.innerHTML=`<div class="jh"><span>งานที่บันทึกไว้ (${a.length})</span>${cpPages.length?'<button class="cp-lnk" style="margin:0" id="cpJobNew">+ เริ่มงานใหม่</button>':''}</div>`+
+    a.map(j=>`<div class="cp-job${j.id===cpJobId?' on':''}" data-id="${esc(j.id)}"><span class="th" style="background-image:url(${j.thumb})"></span>
+      <span class="tx"><b>${esc(j.name)}</b><small>${j.pages} หน้า · ${d(j.updated)}${j.id===cpJobId?' · กำลังแก้ไข':''}</small></span>
+      <button class="x" title="ลบงานนี้">${ic('trash')}</button></div>`).join('');
+  box.querySelectorAll('.cp-job').forEach(el=>{const id=el.dataset.id;el.onclick=()=>cpJobOpen(id);el.querySelector('.x').onclick=e=>{e.stopPropagation();cpJobDel(id)}});
+  const n=$('#cpJobNew');if(n)n.onclick=cpJobNew;
+}
+$('#cpSaveJob').onclick=cpJobSave;
 
 /* ---------- export: 300 dpi JPEG pages → tiny PDF writer (DCTDecode, one image per page) ---------- */
 function cpClean(s){return String(s||'').replace(/[^\p{L}\p{M}\p{N}_\- ]/gu,'').replace(/\s+/g,' ').trim()}
