@@ -313,6 +313,19 @@
   .tabs button.on small{color:#e2d6f7}
   .tabs button small{color:var(--gray);margin-left:4px}
   .sbody{flex:1;display:grid;grid-template-columns:360px 1fr;min-height:0}
+  .sbody.full{grid-template-columns:1fr}.sbody.full .slist{display:none}
+  .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;max-width:1100px}
+  .bcard{display:grid;grid-template-columns:52px 1fr;gap:4px 14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(20,10,40,.05)}
+  .bcard .lg{grid-row:span 2;width:52px;height:52px;border-radius:14px;background:var(--psoft);display:grid;place-items:center;overflow:hidden;color:var(--purple)}
+  .bcard .lg img{width:100%;height:100%;object-fit:cover}.bcard .lg .ico{width:24px;height:24px}
+  .bcard .nm{font-size:13.5px;font-weight:500;line-height:1.35}
+  .bcard .st{font-size:11.5px;color:var(--gray);display:flex;align-items:center;gap:6px}
+  .bcard .st.ok{color:#2e7d4f}
+  .bcard .ac{grid-column:1/-1;display:flex;gap:6px;margin-top:8px}
+  .bcard .ac .btn{padding:6px 12px;font-size:12px}
+  .bcard.has{border-color:#e4d8f6}
+  .hint2{font-size:11.5px;color:var(--gray);margin-top:4px}
+  .bank-other{margin-top:6px}
   .slist{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:#fcfcfd}
   .slist .top2{padding:16px;display:flex;gap:8px}
   .slist .search{flex:1;padding:9px 14px;border:1px solid var(--line);border-radius:999px;outline:none;font-size:13px;background:#fff}
@@ -404,7 +417,7 @@
   .dd-list{max-height:300px;overflow:auto}
   .dd-it{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:8px 10px;border-radius:10px;cursor:pointer;color:var(--ink);min-height:38px;
     animation:rise .3s var(--spring) both;animation-delay:var(--d,0ms)}
-  .dd-it .av{width:26px;height:26px;border-radius:8px;background:var(--soft);display:grid;place-items:center;color:var(--purple);font-size:12px;font-weight:500;flex:none}
+  .dd-it .av{overflow:hidden;width:26px;height:26px;border-radius:8px;background:var(--soft);display:grid;place-items:center;color:var(--purple);font-size:12px;font-weight:500;flex:none}
   .dd-it .av .ico{width:14px;height:14px}
   .dd-it .tx{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dd-it .pr{color:var(--gray);font-size:12px;font-variant-numeric:tabular-nums}
@@ -586,6 +599,7 @@
       <button data-t="customers"><i data-i="building"></i>ลูกค้า<small></small></button>
       <button data-t="issuers"><i data-i="user"></i>ผู้ออกเอกสาร<small></small></button>
       <button data-t="services"><i data-i="box"></i>สินค้า / บริการ<small></small></button>
+      <button data-t="banks"><i data-i="bank"></i>โลโก้ธนาคาร<small></small></button>
     </div>
     <span class="grow"></span>
     <button class="btn dark" id="btnSetClose"><i data-i="back"></i>กลับไปหน้าใบแจ้งหนี้</button>
@@ -749,6 +763,13 @@
 
 <script>
 const KEY_LIST='invoiceApp.invoices.v1', KEY_PROFILE='invoiceApp.profile.v1', KEY_DRAFT='invoiceApp.draft.v1';
+const KEY_LOGOS='invoiceApp.banklogos.v1';
+const BANKS=['ธนาคารกสิกรไทย','ธนาคารกรุงเทพ','ธนาคารกรุงไทย','ธนาคารไทยพาณิชย์','ธนาคารกรุงศรีอยุธยา','ธนาคารทหารไทยธนชาต (ttb)','ธนาคารออมสิน','ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.)','ธนาคารอาคารสงเคราะห์ (ธอส.)','ธนาคารซีไอเอ็มบี ไทย','ธนาคารยูโอบี','ธนาคารแลนด์ แอนด์ เฮ้าส์','ธนาคารเกียรตินาคินภัทร','ธนาคารทิสโก้','ธนาคารไอซีบีซี (ไทย)','ธนาคารอิสลามแห่งประเทศไทย'];
+const bankKey=n=>String(n||'').replace(/^ธนาคาร/,'').replace(/\s+/g,'').toLowerCase();
+const isSCB=n=>/ไทยพาณิชย์|scb/i.test(n||'');
+function bankLogoFor(name){if(!name)return '';const lib=load(KEY_LOGOS,{}),k=bankKey(name);
+  for(const [n,d] of Object.entries(lib))if(bankKey(n)===k&&d)return d;
+  return isSCB(name)?(typeof SCB_LOGO!=='undefined'?SCB_LOGO:''):''}
 const KEY_CUS='invoiceApp.customers.v1', KEY_ISS='invoiceApp.issuers.v1', KEY_SRV='invoiceApp.services.v1';
 const $=s=>document.querySelector(s);
 const ICONS={
@@ -2165,8 +2186,8 @@ const SCHEMA={
     sub:x=>[x.contact,(x.addr||'').split('\n')[0]].filter(Boolean).join(' · ')},
   issuers:{key:KEY_ISS,one:'ผู้ออกเอกสาร',desc:'ข้อมูลผู้ออกเอกสาร บัญชีรับเงิน และลายเซ็น (ตั้งค่าเริ่มต้นไว้หนึ่งรายการสำหรับใบใหม่)',
     fields:[['name','ชื่อผู้ออกเอกสาร / บริษัท','text',1],['addr','ที่อยู่','textarea',1],['tax','เลขผู้เสียภาษี'],['phone','เบอร์โทร'],['email','อีเมล'],['signName','ชื่อผู้ลงนาม (ใต้ลายเซ็น)'],
-      ['#','บัญชีรับเงิน · PAYMENT'],['bankName','ธนาคาร'],['accNo','เลขที่บัญชี'],['accName','ชื่อบัญชี'],['promptpay','พร้อมเพย์ (เบอร์มือถือ หรือเลข 13 หลัก)'],
-      ['#','รูปภาพ · IMAGES'],['signature','ลายเซ็น','image'],['bankLogo','โลโก้ธนาคาร','image'],
+      ['#','บัญชีรับเงิน · PAYMENT'],['bankName','ธนาคาร','bank'],['accNo','เลขที่บัญชี'],['accName','ชื่อบัญชี'],['promptpay','พร้อมเพย์ (เบอร์มือถือ หรือเลข 13 หลัก)'],
+      ['#','รูปภาพ · IMAGES'],['signature','ลายเซ็น','image'],['bankLogo','โลโก้ธนาคาร (จากคลังโลโก้)','banklogo'],
       ['isDefault','ใช้เป็นค่าเริ่มต้นเมื่อสร้างใบใหม่','check',1]],
     sub:x=>[x.bankName,x.accNo].filter(Boolean).join(' · ')},
   services:{key:KEY_SRV,one:'สินค้า / บริการ',desc:'รายการที่ใช้บ่อย เลือกเพิ่มลงตารางพร้อมราคาได้ในคลิกเดียว',
@@ -2255,7 +2276,10 @@ function closeSettings(){_sOpen=false;$('#settings').classList.remove('open');se
 const toEditor=()=>{if($('#settings').classList.contains('open'))closeSettings()};
 let _sTab=null,_sSel=null,_sOpen=false;
 function renderSettings(){
-  document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===sTab);b.querySelector('small').textContent=db(b.dataset.t).length||''});
+  document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===sTab);const t=b.dataset.t;
+    b.querySelector('small').textContent=(t==='banks'?Object.values(load(KEY_LOGOS,{})).filter(Boolean).length:db(t).length)||''});
+  $('.sbody').classList.toggle('full',sTab==='banks');
+  if(sTab==='banks'){const first=_sTab!=='banks';renderBanks();sDraft=null;if(first){const f=$('#sForm');stagger([f.querySelector('.shead'),...f.querySelectorAll('.bcard')],40,22);play(f.querySelector('.tile'),'flip')}_sTab=sTab;_sOpen=$('#settings').classList.contains('open');return}
   const S=SCHEMA[sTab],q=($('#sSearch').value||'').toLowerCase();
   const arr=db(sTab).filter(x=>JSON.stringify([x.name,x.contact,x.tax,x.phone]).toLowerCase().includes(q));
   if(sSel==null&&arr.length)sSel=arr[0].id;
@@ -2283,6 +2307,11 @@ function renderForm(){
     const v=x[k]??'', fi=ic(k==='name'&&sTab!=='customers'?(sTab==='services'?'box':'user'):(FIELD_ICON[k]||'file'));
     if(type==='textarea')h+=`<div class="f ${full?'full':''}"><label>${label}</label><div class="inp">${fi}<textarea rows="3" data-k="${k}">${esc(v)}</textarea></div></div>`;
     else if(type==='check')h+=`<label class="f chk ${full?'full':''}"><input type="checkbox" data-k="${k}" ${v?'checked':''}>${ic('star')}${label}</label>`;
+    else if(type==='bank'){const opts=[...BANKS];if(v&&!opts.some(b=>bankKey(b)===bankKey(v)))opts.push(v);
+      h+=`<div class="f"><label>${label}</label><select data-k="bankName" class="banksel">${opts.map(b=>`<option value="${esc(b)}" ${bankKey(b)===bankKey(v)?'selected':''}>${esc(b)}</option>`).join('')}<option value="__other">อื่น ๆ (พิมพ์ชื่อเอง)…</option></select>
+        <div class="inp bank-other" hidden>${ic('bank')}<input class="bank-other-in" placeholder="พิมพ์ชื่อธนาคาร"></div></div>`}
+    else if(type==='banklogo')h+=`<div class="f"><label>${ic('image')}${label}</label><div class="imgbox"><div class="pv" id="libPv"></div>
+        <button class="btn" id="libUp">${ic('upload')}อัปโหลด / เปลี่ยน</button></div><div class="hint2" id="libHint"></div></div>`;
     else if(type==='image')h+=`<div class="f"><label>${ic(FIELD_ICON[k])}${label}</label><div class="imgbox"><div class="pv" data-img="${k}">${v?`<img src="${v}">`:'ไม่มีรูป'}</div>
         <button class="btn" data-up="${k}">${ic('upload')}อัปโหลด</button><button class="btn danger" data-clr="${k}">${ic('trash')}ลบ</button></div></div>`;
     else h+=`<div class="f ${full?'full':''}"><label>${label}</label><div class="inp">${fi}<input ${type==='number'?'type="number" step="0.01"':''} data-k="${k}" value="${esc(v)}"></div></div>`;
@@ -2290,6 +2319,21 @@ function renderForm(){
   h+=`</div><div class="acts"><button class="btn pri" id="sSave">${ic('check')}บันทึก</button>
       ${isNew?'':`<button class="btn dark" id="sUse">${ic('arrowr')}ใช้กับใบปัจจุบัน</button><button class="btn danger" id="sDel">${ic('trash')}ลบ</button>`}</div>`;
   $('#sForm').innerHTML=h;
+  const bs=$('#sForm .banksel');
+  if(bs){
+    if(!bs.value||(!x.bankName&&isNew))bs.value=BANKS[3];
+    makeDD(bs,{big:true,icon:'bank'});
+    const oth=$('#sForm .bank-other'),oi=oth.querySelector('input');
+    const curBank=()=>bs.dataset.k?bs.value:oi.value.trim();
+    const upd=()=>{const n=curBank(),lg=sDraft.bankLogo||bankLogoFor(n);const pv=$('#libPv');if(!pv)return;
+      pv.innerHTML=lg?`<img src="${lg}">`:ic('bank');
+      $('#libHint').textContent=lg?(sDraft.bankLogo?'ใช้รูปเฉพาะของผู้ออกเอกสารนี้':'ดึงจากคลังโลโก้ ใช้ได้ทุกใบที่เลือก'+n):'ยังไม่มีโลโก้ของ'+(n||'ธนาคารนี้')+' อัปโหลดครั้งเดียว ใช้ได้ทุกใบ'};
+    bs.addEventListener('change',()=>{if(bs.value==='__other'){bs.removeAttribute('data-k');oi.dataset.k='bankName';oth.hidden=false;oi.focus()}
+      else{bs.dataset.k='bankName';delete oi.dataset.k;oth.hidden=true}sDraft.bankLogo='';upd()});
+    oi.addEventListener('input',upd);
+    $('#libUp').onclick=()=>{sImgKey='__lib';$('#sFile').click()};
+    upd();sForm_upd=upd;sForm_bank=curBank;
+  }
   $('#sForm').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{sImgKey=b.dataset.up;$('#sFile').click()});
   $('#sForm').querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{sDraft[b.dataset.clr]='';$(`[data-img=${b.dataset.clr}]`).innerHTML='ไม่มีรูป'});
   $('#sSave').onclick=saveForm;
@@ -2318,7 +2362,26 @@ function delForm(){
   if(sTab==='issuers'&&arr.length&&!arr.some(y=>y.isDefault))arr[0].isDefault=true;
   dbSave(sTab,arr);sSel=null;renderSettings();
 }
-$('#sFile').onchange=e=>{const f=e.target.files[0];if(f&&sDraft)readImage(f,sImgKey==='bankLogo'?160:500,d=>{sDraft[sImgKey]=d;$(`[data-img=${sImgKey}]`).innerHTML=`<img src="${d}">`});e.target.value=''};
+let sForm_upd=null,sForm_bank=null,libTarget=null;
+$('#sFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(sImgKey==='__lib'){readImage(f,160,d=>{const n=libTarget||(sForm_bank&&sForm_bank());if(!n){flash('เลือกธนาคารก่อน');return}
+      const lib=load(KEY_LOGOS,{});lib[n]=d;store(KEY_LOGOS,lib);libTarget=null;
+      if(sDraft&&sTab==='issuers'){sDraft.bankLogo='';sForm_upd&&sForm_upd()}else renderSettings();
+      renderImages();flash('✓ เก็บโลโก้ '+n+' ลงคลังแล้ว')});return}
+  if(sDraft)readImage(f,500,d=>{sDraft[sImgKey]=d;$(`[data-img=${sImgKey}]`).innerHTML=`<img src="${d}">`})};
+function renderBanks(){
+  const lib=load(KEY_LOGOS,{});
+  const names=[...BANKS,...Object.keys(lib).filter(n=>!BANKS.some(b=>bankKey(b)===bankKey(n)))];
+  let h=`<div class="shead"><div class="tile">${ic('bank')}</div><div><h3>คลังโลโก้ธนาคาร</h3><div class="desc">อัปโหลดโลโก้ของแต่ละธนาคารครั้งเดียว ระบบจะใส่ให้อัตโนมัติทุกใบที่เลือกธนาคารนั้น</div></div></div><div class="bgrid">`;
+  names.forEach((n,i)=>{const own=Object.entries(lib).find(([k,d])=>bankKey(k)===bankKey(n)&&d),lg=bankLogoFor(n);
+    const st=own?`<span class="st ok">${ic('check')}มีโลโก้ในคลัง</span>`:lg?`<span class="st ok">${ic('check')}โลโก้ที่คุณส่งมา (ค่าเริ่มต้น)</span>`:`<span class="st">ยังไม่มีโลโก้</span>`;
+    h+=`<div class="bcard ${lg?'has':''}"><div class="lg">${lg?`<img src="${lg}">`:ic('bank')}</div><div class="nm">${esc(n)}</div>${st}
+      <div class="ac"><button class="btn" data-lib="${i}">${ic('upload')}${lg?'เปลี่ยนรูป':'อัปโหลด'}</button>${own?`<button class="btn danger" data-libdel="${i}">${ic('trash')}ลบ</button>`:''}</div></div>`});
+  $('#sForm').innerHTML=h+'</div>';
+  $('#sForm').querySelectorAll('[data-lib]').forEach(b=>b.onclick=()=>{libTarget=names[+b.dataset.lib];sImgKey='__lib';$('#sFile').click()});
+  $('#sForm').querySelectorAll('[data-libdel]').forEach(b=>b.onclick=()=>{const n=names[+b.dataset.libdel],lib=load(KEY_LOGOS,{});
+    for(const k of Object.keys(lib))if(bankKey(k)===bankKey(n))delete lib[k];store(KEY_LOGOS,lib);renderSettings();renderImages()});
+}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{sTab=b.dataset.t;sSel=null;$('#sSearch').value='';renderSettings()});
 $('#sSearch').oninput=()=>{sSel=null;renderSettings()};
 $('#sAdd').onclick=()=>{sSel='new';renderSettings()};
@@ -2366,7 +2429,7 @@ function shows(){
 function renderImages(){
   const img=$('#sigImg');
   if(cur.signature){img.src=cur.signature;img.style.display=''}else{img.removeAttribute('src');img.style.display='none'}
-  const lg=cur.bankLogo||(/ไทยพาณิชย์|scb/i.test(cur.bank?.name||'')?SCB_LOGO:'');
+  const lg=cur.bankLogo||bankLogoFor(cur.bank?.name);
   $('#bankLogo').innerHTML=lg?`<img src="${lg}">`:BANK_SVG;
 }
 function renderRows(){
@@ -2489,7 +2552,8 @@ function openReissue(){
 $('#btnRe').onclick=openReissue;
 /* ===== custom dropdown replacing native <select> ===== */
 const DD=[];
-function ddIcon(sel,o){if(o.value==='__manage')return ic('gear');if(sel.id==='pickService'||(sel.id==='pickService'))return ic('box');
+function ddIcon(sel,o){if(o.value==='__manage')return ic('gear');
+  if(sel.classList.contains('banksel')){if(o.value==='__other')return ic('plus');const lg=bankLogoFor(o.value);return lg?`<img src="${lg}" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`:ic('bank')}if(sel.id==='pickService'||(sel.id==='pickService'))return ic('box');
   if(sel.id==='fMonth')return ic('calendar');const t=o.text.trim();return o.value?esc([...t][0]||'·'):ic(sel.id==='pickIssuer'?'user':'building')}
 function makeDD(sel,{big=false,icon=null}={}){
   const b=document.createElement('button');b.type='button';b.className='dd-btn'+(big?' big':'')+(sel.classList.contains('no-print')?' no-print':'');
@@ -2505,7 +2569,7 @@ function ddClose(){if(!ddCur)return;const {pop,btn}=ddCur;ddCur=null;btn.classLi
 function ddOpen(sel,btn){
   if(ddCur&&ddCur.btn===btn){ddClose();return}ddClose();
   const pop=document.createElement('div');pop.className='dd-pop'+(sel.id==='pickService'?' wide':'');
-  const opts=[...sel.options];const many=opts.length>7;
+  const opts=[...sel.options];const many=opts.length>7;if(sel.classList.contains('banksel'))pop.classList.add('wide');
   pop.innerHTML=(many?`<div class="dd-search">${ic('search')}<input placeholder="ค้นหา"></div>`:'')+'<div class="dd-list"></div>';
   document.body.appendChild(pop);btn.classList.add('on');
   const list=pop.querySelector('.dd-list'),inp=pop.querySelector('input');
@@ -2615,7 +2679,7 @@ $('#btnAddRow').onclick=()=>{cur.items.push({desc:'',qty:1,price:0});renderRows(
 $('#btnPrint').onclick=()=>{toEditor();fit();const old=document.title;
   document.title=`Invoice-${cur.number}${cur.customer.name?'-'+cur.customer.name:''}`;window.print();setTimeout(()=>document.title=old,500)};
 $('#btnExport').onclick=()=>{
-  const data={app:'invoice',version:3,exported:new Date().toISOString(),profile,invoices:load(KEY_LIST,[]),customers:db('customers'),issuers:db('issuers'),services:db('services')};
+  const data={app:'invoice',version:3,exported:new Date().toISOString(),profile,invoices:load(KEY_LIST,[]),customers:db('customers'),issuers:db('issuers'),services:db('services'),banklogos:load(KEY_LOGOS,{})};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
   a.download=`invoice-backup-${todayISO()}.json`;a.click();URL.revokeObjectURL(a.href)};
 $('#btnImport').onclick=()=>$('#fileImport').click();
@@ -2623,6 +2687,7 @@ $('#fileImport').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().th
     const data=JSON.parse(t),list=load(KEY_LIST,[]);let n=0;
     (data.invoices||[]).forEach(x=>{const i=list.findIndex(y=>y.id===x.id);if(i>=0)list[i]=x;else list.push(x);n++});
     store(KEY_LIST,list);if(data.profile){profile=data.profile;store(KEY_PROFILE,profile)}
+    if(data.banklogos)store(KEY_LOGOS,{...load(KEY_LOGOS,{}),...data.banklogos});
     ['customers','issuers','services'].forEach(t=>{if(!data[t])return;const a=db(t);
       data[t].forEach(x=>{const i=a.findIndex(y=>y.id===x.id);if(i>=0)a[i]=x;else a.push(x)});
       if(t==='issuers'&&a.filter(y=>y.isDefault).length>1){let seen=false;a.forEach(y=>{if(y.isDefault){if(seen)y.isDefault=false;seen=true}})}
@@ -2667,7 +2732,7 @@ else{
   const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
   const app=initializeApp(cfg),auth=A.getAuth(app),fs=F.getFirestore(app);
   const LISTS={'invoiceApp.invoices.v1':'invoices','invoiceApp.customers.v1':'customers','invoiceApp.issuers.v1':'issuers','invoiceApp.services.v1':'services'};
-  const METAS={'invoiceApp.profile.v1':'profile','invoiceApp.draft.v1':'draft'};
+  const METAS={'invoiceApp.profile.v1':'profile','invoiceApp.draft.v1':'draft','invoiceApp.banklogos.v1':'banklogos'};
   const ALL=[...Object.keys(LISTS),...Object.keys(METAS),'invoiceApp.seed.scblogo'];
   let uid=null,last={},pending=0,timers={};
   const busy=d=>{pending+=d;if(!uid)return;ui(pending>0?'busy':'on',pending>0?'กำลังบันทึกขึ้นคลาวด์…':'ซิงก์กับคลาวด์แล้ว',auth.currentUser?.email,'ออกจากระบบ')};
