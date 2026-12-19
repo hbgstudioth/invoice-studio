@@ -619,6 +619,54 @@
     #cpPrintBox img:last-child{break-after:auto;page-break-after:auto}
   }
 </style>
+<script>
+/* ===== Browser storage: IndexedDB (hundreds of MB) instead of localStorage (about 5 MB).
+   LS has the same API as localStorage, answers from memory, and writes through to IndexedDB.
+   The app's own scripts (type="text/x-later") start only after LS has loaded. ===== */
+(function(){
+  const mem=new Map(),DBN='invoice-studio',OS='kv',FLAG='invoiceApp.idb.v1';
+  let db=null,useLS=false,warned=false;const queue=[];
+  const bc='BroadcastChannel' in window?new BroadcastChannel('invoice-studio-ls'):null;
+  const fail=e=>{console.error('storage',e);if(!warned){warned=true;alert('บันทึกข้อมูลลงเบราว์เซอร์ไม่สำเร็จ: '+(e&&e.message||e))}};
+  function write(k,v){
+    if(useLS){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){fail(e)}return}
+    if(!db){queue.push([k,v]);return}
+    const tx=db.transaction(OS,'readwrite'),s=tx.objectStore(OS);v==null?s.delete(k):s.put(v,k);
+    tx.onabort=tx.onerror=()=>fail(tx.error);
+  }
+  window.LS={
+    getItem:k=>mem.has(k)?mem.get(k):null,
+    setItem:(k,v)=>{v=String(v);mem.set(k,v);write(k,v);bc&&bc.postMessage([k,v])},
+    removeItem:k=>{mem.delete(k);write(k,null);bc&&bc.postMessage([k,null])},
+    key:i=>[...mem.keys()][i]??null,
+    get length(){return mem.size}
+  };
+  if(bc)bc.onmessage=e=>{const[k,v]=e.data;v==null?mem.delete(k):mem.set(k,v)};
+  const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  const done=tx=>new Promise((ok,no)=>{tx.oncomplete=ok;tx.onabort=tx.onerror=()=>no(tx.error)});
+  window.LS_READY=(async()=>{
+    try{
+      const o=indexedDB.open(DBN,1);o.onupgradeneeded=()=>o.result.createObjectStore(OS);db=await req(o);
+      const tx=db.transaction(OS),s=tx.objectStore(OS);
+      const [ks,vs]=await Promise.all([req(s.getAllKeys()),req(s.getAll())]);ks.forEach((k,i)=>mem.set(k,vs[i]));
+      if(!mem.has(FLAG)){ // first run: copy everything from localStorage (the old copy is left there untouched)
+        const t=db.transaction(OS,'readwrite'),w=t.objectStore(OS);
+        for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+          if(k&&k.startsWith('invoiceApp.')&&!mem.has(k)){const v=localStorage.getItem(k);mem.set(k,v);w.put(v,k)}}
+        mem.set(FLAG,'1');w.put('1',FLAG);await done(t);
+      }
+    }catch(e){ // no IndexedDB (rare): fall back to localStorage
+      console.error('IndexedDB unavailable',e);db=null;useLS=true;mem.clear();
+      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k)mem.set(k,localStorage.getItem(k))}
+    }
+    queue.splice(0).forEach(([k,v])=>write(k,v));
+    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+  })();
+  const run=()=>document.querySelectorAll('script[type^="text/x-later"]').forEach(s=>{
+    const n=document.createElement('script');if(s.type==='text/x-later-module')n.type='module';n.textContent=s.textContent;s.replaceWith(n)});
+  window.LS_READY.then(()=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',run):run());
+})();
+</script>
 </head>
 <body>
 
@@ -941,7 +989,7 @@
 <div class="hint no-print">คลิกที่ข้อความใดก็ได้เพื่อแก้ไข · Ctrl+S เพื่อบันทึก · พิมพ์ได้พอดี A4 หนึ่งหน้าเสมอ (ระบบย่อให้อัตโนมัติถ้ารายการยาว)</div>
 </main>
 
-<script>
+<script type="text/x-later">
 const KEY_LIST='invoiceApp.invoices.v1', KEY_PROFILE='invoiceApp.profile.v1', KEY_DRAFT='invoiceApp.draft.v1';
 const KEY_LOGOS='invoiceApp.banklogos.v1';
 const BANKS=['ธนาคารกสิกรไทย','ธนาคารกรุงเทพ','ธนาคารกรุงไทย','ธนาคารไทยพาณิชย์','ธนาคารกรุงศรีอยุธยา','ธนาคารทหารไทยธนชาต (ttb)','ธนาคารออมสิน','ธนาคารเพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.)','ธนาคารอาคารสงเคราะห์ (ธอส.)','ธนาคารซีไอเอ็มบี ไทย','ธนาคารยูโอบี','ธนาคารแลนด์ แอนด์ เฮ้าส์','ธนาคารเกียรตินาคินภัทร','ธนาคารทิสโก้','ธนาคารไอซีบีซี (ไทย)','ธนาคารอิสลามแห่งประเทศไทย'];
@@ -1023,36 +1071,36 @@ const thaiDate=s=>s?new Date(s+'T00:00:00').toLocaleDateString('th-TH',{day:'num
 const getPath=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
 const setPath=(o,p,v)=>{const ks=p.split('.'),l=ks.pop();ks.reduce((a,k)=>(a[k]??={}),o)[l]=v};
 /* Images (signature, bank logos) are kept once in KEY_IMG and referenced as "img:<hash>",
-   so hundreds of invoices sharing one signature don't fill the ~5 MB browser storage. */
+   so hundreds of invoices sharing one signature are stored once. */
 const KEY_IMG='invoiceApp.images.v1';
 let IMG=null;
-const imgPool=()=>IMG??=(()=>{try{return JSON.parse(localStorage.getItem(KEY_IMG))||{}}catch{return{}}})();
+const imgPool=()=>IMG??=(()=>{try{return JSON.parse(LS.getItem(KEY_IMG))||{}}catch{return{}}})();
 const imgHash=t=>{let a=0x811c9dc5,b=7;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,16777619);b=(Math.imul(b,31)+c)|0}return(a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)};
-function lsGet(k){const t=localStorage.getItem(k);if(t==null)return null;const P=imgPool();
+function lsGet(k){const t=LS.getItem(k);if(t==null)return null;const P=imgPool();
   return JSON.parse(t,(_,v)=>typeof v==='string'&&v.startsWith('img:')&&P[v.slice(4)]?P[v.slice(4)]:v)}
 function imgGC(extraKey,extraVal){const P=imgPool(),used=new Set();
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k===KEY_IMG||!k.startsWith('invoiceApp.'))continue;
-    const t=k===extraKey?extraVal:localStorage.getItem(k);(t||'').replace(/"img:([0-9a-z]+)"/g,(_,h)=>used.add(h))}
-  if(extraKey&&!localStorage.getItem(extraKey))(extraVal||'').replace(/"img:([0-9a-z]+)"/g,(_,h)=>used.add(h));
+  for(let i=0;i<LS.length;i++){const k=LS.key(i);if(!k||k===KEY_IMG||!k.startsWith('invoiceApp.'))continue;
+    const t=k===extraKey?extraVal:LS.getItem(k);(t||'').replace(/"img:([0-9a-z]+)"/g,(_,h)=>used.add(h))}
+  if(extraKey&&!LS.getItem(extraKey))(extraVal||'').replace(/"img:([0-9a-z]+)"/g,(_,h)=>used.add(h));
   let n=0;for(const h of Object.keys(P))if(!used.has(h)){delete P[h];n++}return n}
 function lsSet(k,v){const P=imgPool();let added=false;
   const t=JSON.stringify(v,(_,x)=>{if(typeof x==='string'&&x.length>1500&&x.startsWith('data:image/')){const h=imgHash(x);if(!P[h]){P[h]=x;added=true}return'img:'+h}return x});
-  const old=localStorage.getItem(k);
-  try{localStorage.setItem(k,t);if(added)localStorage.setItem(KEY_IMG,JSON.stringify(P))}
+  const old=LS.getItem(k);
+  try{LS.setItem(k,t);if(added)LS.setItem(KEY_IMG,JSON.stringify(P))}
   catch(e){
-    try{if(imgGC(k,t)||!added){localStorage.setItem(k,t);localStorage.setItem(KEY_IMG,JSON.stringify(P));return}}catch{}
-    try{old==null?localStorage.removeItem(k):localStorage.setItem(k,old)}catch{}
+    try{if(imgGC(k,t)||!added){LS.setItem(k,t);LS.setItem(KEY_IMG,JSON.stringify(P));return}}catch{}
+    try{old==null?LS.removeItem(k):LS.setItem(k,old)}catch{}
     IMG=null;
     if(e&&/quota/i.test(e.name+e.message))throw new Error('พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็ม ลองลบใบเก่าที่ไม่ใช้ หรือสำรองข้อมูลแล้วลบออก');
     throw e}
 }
 window.lsGet=lsGet;window.lsSet=lsSet;
-(function imgMigrate(){if(localStorage.getItem('invoiceApp.imgpool.v1'))return;
+(function imgMigrate(){if(LS.getItem('invoiceApp.imgpool.v1'))return;
   const keys=[KEY_LIST,KEY_DRAFT,KEY_PROFILE,KEY_ISS,KEY_CUS,KEY_LOGOS]
-    .map(k=>[k,(localStorage.getItem(k)||'').length]).sort((a,b)=>b[1]-a[1]);
+    .map(k=>[k,(LS.getItem(k)||'').length]).sort((a,b)=>b[1]-a[1]);
   try{for(const[k,len]of keys)if(len){const v=lsGet(k);if(v!=null)lsSet(k,v)}
-    if(imgGC())localStorage.setItem(KEY_IMG,JSON.stringify(imgPool()));
-    localStorage.setItem('invoiceApp.imgpool.v1','1')}catch(e){console.error('image migrate',e)}})();
+    if(imgGC())LS.setItem(KEY_IMG,JSON.stringify(imgPool()));
+    LS.setItem('invoiceApp.imgpool.v1','1')}catch(e){console.error('image migrate',e)}})();
 const load=(k,d)=>{try{return lsGet(k)??d}catch{return d}};
 const store=(k,v)=>{try{lsSet(k,v)}catch(e){alert('บันทึกไม่สำเร็จ: '+e.message);return false}try{window.__cloudPush&&window.__cloudPush(k,v)}catch(e){console.error(e)}return true};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -2434,21 +2482,21 @@ function setCustomer(inv,x){
   inv.customer={name:x.name||'',addr:x.addr||'',tax:x.tax||'',contact:x.contact||'',email:x.email||'',phone:x.phone||''};
 }
 function seedLogo(){
-  if(localStorage.getItem('invoiceApp.seed.scblogo'))return;
+  if(LS.getItem('invoiceApp.seed.scblogo'))return;
   const a=db('issuers');a.forEach(x=>{if(!x.bankLogo&&/ไทยพาณิชย์|scb/i.test(x.bankName||''))x.bankLogo=SCB_LOGO});
   dbSave('issuers',a);store('invoiceApp.seed.scblogo',1);
 }
 function seedMaster(){
-  if(localStorage.getItem(KEY_ISS)==null&&(profile.issuer?.name||'').trim()){
+  if(LS.getItem(KEY_ISS)==null&&(profile.issuer?.name||'').trim()){
     const p=profile;
     dbSave('issuers',[{id:uid(),...p.issuer,bankName:p.bank.name,accNo:p.bank.accNo,accName:p.bank.accName,signature:p.signature||'',bankLogo:p.bankLogo||'',isDefault:true}]);
   }
   const invs=load(KEY_LIST,[]).concat([load(KEY_DRAFT,null)].filter(Boolean)).map(normalize);
-  if(localStorage.getItem(KEY_CUS)==null){
+  if(LS.getItem(KEY_CUS)==null){
     const m=new Map();invs.forEach(i=>{const c=i.customer;if(c.name&&!m.has(c.name))m.set(c.name,{id:uid(),name:c.name,addr:c.addr||'',tax:c.tax||'',contact:c.contact||'',email:c.email||'',phone:c.phone||''})});
     dbSave('customers',[...m.values()]);
   }
-  if(localStorage.getItem(KEY_SRV)==null){
+  if(LS.getItem(KEY_SRV)==null){
     const m=new Map();invs.forEach(i=>i.items.forEach(it=>{if(it.desc&&!m.has(it.desc))m.set(it.desc,{id:uid(),name:it.desc,price:+it.price||0,qty:+it.qty||1})}));
     dbSave('services',[...m.values()]);
   }
@@ -3087,7 +3135,7 @@ if(document.fonts)document.fonts.ready.then(()=>{document.querySelectorAll('text
 })();
 </script>
 <script src="assets/thai-address.js" defer></script>
-<script>
+<script type="text/x-later">
 /* ================= สำเนาถูกต้อง : certified copy tool =================
    Images never leave this device: no upload, no localStorage, cleared when leaving the page.
    Only the settings in KEY_CP are kept (text, levels, custom sizes, switches). */
@@ -3097,9 +3145,9 @@ const CP_LV={black:135,white:236,gamma:1.6,sharp:.6};
 const CP_DEF={type:'id',book:{w:125,h:87},custom:{w:100,h:70},...CP_LV,l1:'สำเนาถูกต้อง',l2:'ใช้สำหรับสมัครงานเท่านั้น',ang:18,noSig:false,scan:true,issuer:''};
 const CP_PURPOSE=['ใช้สำหรับสมัครงานเท่านั้น','ใช้สำหรับเปิดบัญชีธนาคารเท่านั้น','ใช้สำหรับทำสัญญาเท่านั้น','ใช้สำหรับติดต่อราชการเท่านั้น','ใช้สำหรับยื่นวีซ่าเท่านั้น'];
 const PX=2480,PY=3508,DPMM=PX/210;           // 300 dpi A4
-let cp={...CP_DEF,...(()=>{try{return JSON.parse(localStorage.getItem(KEY_CP))||{}}catch{return{}}})()};
+let cp={...CP_DEF,...(()=>{try{return JSON.parse(LS.getItem(KEY_CP))||{}}catch{return{}}})()};
 let cpPages=[],cpCur=-1,cpSel=0,cpSigImg=null;var cpOpen=false;
-const cpSave=()=>{clearTimeout(cpSave.t);cpSave.t=setTimeout(()=>{try{localStorage.setItem(KEY_CP,JSON.stringify(cp))}catch{}},300)};
+const cpSave=()=>{clearTimeout(cpSave.t);cpSave.t=setTimeout(()=>{try{LS.setItem(KEY_CP,JSON.stringify(cp))}catch{}},300)};
 const cpPage=()=>cpPages[cpCur];
 
 /* ---------- open / close ---------- */
@@ -3480,7 +3528,7 @@ async function cpPrint(){
 }
 </script>
 <script src="google-config.js"></script>
-<script type="module">
+<script type="text/x-later-module">
 /* ===== Cloud sync: Google Drive. One JSON file (same format as the backup) in the user's own Drive.
    Scope drive.file: the app can only see files it created itself. ===== */
 const $=s=>document.querySelector(s);
@@ -3495,7 +3543,7 @@ const LISTS={'invoiceApp.invoices.v1':'invoices','invoiceApp.customers.v1':'cust
 const METAS={'invoiceApp.profile.v1':'profile','invoiceApp.draft.v1':'draft','invoiceApp.banklogos.v1':'banklogos'};
 const get=k=>{try{return window.lsGet(k)}catch{return null}};
 const st=Object.assign({on:false,email:null,fileId:null,version:null,dirty:false},get(SKEY)||{});
-const saveSt=()=>{try{localStorage.setItem(SKEY,JSON.stringify(st))}catch{}};
+const saveSt=()=>{try{LS.setItem(SKEY,JSON.stringify(st))}catch{}};
 
 if(!CID){ui('off','เก็บในเบราว์เซอร์นี้','ยังไม่ได้ตั้งค่า Google Drive')}
 else main().catch(e=>{console.error(e);ui('off','เชื่อมต่อ Google ไม่ได้','ข้อมูลยังอยู่ในเบราว์เซอร์นี้')});
@@ -3546,7 +3594,7 @@ async function main(){
       if(merge&&l!=null)v=n==='banklogos'?{...(v||{}),...l}:l;
       if(v!=null)window.lsSet(k,v);
     }
-    localStorage.setItem('invoiceApp.seed.scblogo','1');
+    LS.setItem('invoiceApp.seed.scblogo','1');
   }
   async function upload(){
     st.dirty=false;saveSt(); // edits made during the upload mark it dirty again
