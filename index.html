@@ -514,6 +514,76 @@
   .toast.err .tdot{background:#ff7a8a;box-shadow:0 0 0 4px rgba(255,122,138,.22)}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+  /* ================= สำเนาถูกต้อง (certified copy) ================= */
+  .cert{position:fixed;top:0;right:0;bottom:0;left:var(--sw);transition:left .22s ease;background:#fff;z-index:40;display:flex;flex-direction:column}
+  .cert .docbar{position:static}
+  .cert .db-title b{font-size:15px}
+  .cp-warn{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#8a5a00;background:#fff7e6;border:1px solid #f3dfb3;border-radius:999px;padding:6px 12px;white-space:nowrap}
+  .cp-warn .ico{width:14px;height:14px;flex:none}
+  .cp-warn b{font-weight:500}
+  .cp-body{flex:1;display:grid;grid-template-columns:410px 1fr;min-height:0}
+  .cp-ctl{overflow:auto;padding:18px 18px 60px;border-right:1px solid var(--line);background:#fcfcfd}
+  .cp-view{overflow:auto;padding:24px 24px 60px;display:flex;flex-direction:column;align-items:center;gap:14px;background:#f4f4f7}
+  .cp-step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,10,40,.04)}
+  .cp-step h4{margin:0 0 10px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:10px}
+  .cp-step h4 .n{width:22px;height:22px;border-radius:7px;background:var(--psoft);color:var(--purple);display:grid;place-items:center;font-size:12px;font-weight:500;flex:none}
+  .cp-step h4 small{margin-left:auto;font-size:11px;color:var(--gray);font-weight:300}
+  .cp-step.off{opacity:.5;pointer-events:none}
+  .cp-drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed #cfc6de;border-radius:14px;padding:18px 12px;text-align:center;color:var(--ink2);font-size:13px;background:#fbf9fe;cursor:pointer;transition:background .15s,border-color .15s}
+  .cp-drop .ico{width:26px;height:26px;color:var(--purple);stroke-width:1.5}
+  .cp-drop small{color:var(--gray);font-size:11.5px}
+  .cp-drop.over{background:var(--psoft);border-color:var(--purple)}
+  .cp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .cp-row.mt{margin-top:10px}
+  .cp-row .btn{padding:7px 13px;font-size:12.5px}
+  .cp-row .btn.grow1{flex:1;justify-content:center}
+  .cp-pages{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .cp-pg{position:relative;width:62px;height:78px;border-radius:10px;border:1.5px solid var(--line);background:#fff center/cover no-repeat;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;font-size:10.5px;color:var(--ink2);overflow:hidden}
+  .cp-pg span{background:rgba(255,255,255,.9);border-radius:999px;padding:0 7px}
+  .cp-pg.on{border-color:var(--purple);box-shadow:0 0 0 3px var(--psoft)}
+  .cp-pg .x{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;border:0;background:rgba(18,18,20,.6);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+  .cp-pg .x .ico{width:11px;height:11px}
+  .cp-sz{display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;align-items:center;margin-top:10px;font-size:12px;color:var(--gray)}
+  .cp-in{border:1px solid var(--line);border-radius:10px;padding:8px 11px;outline:none;font-size:13px;font-weight:300;background:#fff;width:100%;min-width:0}
+  .cp-in:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--psoft)}
+  .cp-info{font-size:11.5px;color:var(--gray);margin-top:8px;line-height:1.55}
+  .cp-info b{color:var(--ink2);font-weight:500}
+  .cp-crop{display:block;width:100%;border-radius:12px;background:#2b2a30;touch-action:none;cursor:crosshair}
+  .cp-dark{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .cp-dark .btn{justify-content:center;padding:11px 10px;font-size:14px}
+  .cp-dark .btn .ico{width:17px;height:17px}
+  .cp-sl{display:grid;grid-template-columns:78px 1fr 40px;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--ink2)}
+  .cp-sl output{font-variant-numeric:tabular-nums;text-align:right;color:var(--purple);font-weight:500}
+  .cp-sl input[type=range]{width:100%;accent-color:var(--purple)}
+  .cp-lnk{border:0;background:none;color:var(--purple);font-size:12px;cursor:pointer;padding:0;margin-top:10px}
+  .cp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .cp-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:11.5px;cursor:pointer;color:var(--ink2)}
+  .cp-chip:hover,.cp-chip.on{border-color:var(--purple);color:var(--purple);background:var(--psoft)}
+  .cp-lbl{font-size:12px;color:var(--gray);margin:10px 0 5px;display:block}
+  .cp-alert{display:flex;gap:9px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#fff4f4;border:1px solid #f4d4d8;color:#9b2335;font-size:12px;line-height:1.55}
+  .cp-alert .ico{width:16px;height:16px;flex:none;margin-top:1px}
+  .cp-sw{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--ink);cursor:pointer;margin-top:10px}
+  .cp-sw .switch i{width:34px;height:20px}
+  .cp-sw .switch i::after{width:16px;height:16px}
+  .cp-sw .switch input:checked+i::after{left:16px}
+  .cp-sig{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:12.5px}
+  .cp-sig .im{width:96px;height:40px;display:grid;place-items:center;border-radius:8px;background:var(--soft);overflow:hidden;color:var(--gray);font-size:10.5px;flex:none}
+  .cp-sig .im img{max-width:100%;max-height:100%}
+  .cp-sig b{font-weight:500;display:block}
+  .cp-sig small{color:var(--gray)}
+  .cp-sheet{position:relative;width:min(100%,600px);aspect-ratio:210/297;background:#fff;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 18px 50px rgba(40,20,80,.12);flex:none}
+  .cp-sheet canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+  .cp-sheet .empty2{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--gray);font-size:13px;text-align:center;padding:30px}
+  .cp-sheet .empty2 .ico{width:40px;height:40px;color:var(--gray2);stroke-width:1.2}
+  .cp-vbar{display:flex;align-items:center;gap:10px;width:min(100%,600px);font-size:12px;color:var(--gray)}
+  .cp-vbar b{color:var(--ink);font-weight:500}
+  .cp-vbar .grow{flex:1}
+  .cp-vbar .mini{display:inline-flex;align-items:center;gap:5px}
+  .cp-vbar .mini .ico{width:13px;height:13px}
+  .cp-busy{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.6);font-size:13px;color:var(--purple);border-radius:2px}
+  #cpPrintBox{display:none}
+  @media (max-width:980px){.cp-body{grid-template-columns:1fr;overflow:auto}.cp-ctl{overflow:visible;border-right:0}.cp-view{overflow:visible}.cert .docbar{flex-wrap:wrap}.cp-warn{white-space:normal}}
+
   @media print{
     *,*::before,*::after{animation:none!important;transition:none!important}
     .toast{display:none!important}
@@ -527,6 +597,11 @@
     .ed::placeholder{color:transparent}
     .del{display:none}
     #noteLi.blank{display:none}
+    html.cp-printing,html.cp-printing body{width:210mm;height:auto!important;overflow:visible!important}
+    html.cp-printing body>*{display:none!important}
+    html.cp-printing #cpPrintBox{display:block!important}
+    #cpPrintBox img{display:block;width:210mm;height:297mm;break-after:page;page-break-after:always}
+    #cpPrintBox img:last-child{break-after:auto;page-break-after:auto}
   }
 </style>
 </head>
@@ -544,6 +619,8 @@
   <button class="nav on" id="btnEditor" title="ใบแจ้งหนี้"><i data-i="file"></i><span>ใบแจ้งหนี้</span></button>
   <button class="nav" id="btnList" title="รายการที่บันทึก"><i data-i="folder"></i><span>รายการที่บันทึก</span></button>
   <button class="nav" id="btnSettings" title="ตั้งค่าข้อมูล"><i data-i="sliders"></i><span>ตั้งค่าข้อมูล</span></button>
+  <div class="grp">เครื่องมือเสริม</div>
+  <button class="nav" id="btnCert" title="สำเนาถูกต้อง"><i data-i="stamp"></i><span>สำเนาถูกต้อง</span></button>
   <div class="grp">สำรองข้อมูล</div>
   <div class="minirow">
     <button class="nav sm" id="btnExport" title="สำรองข้อมูล (.json)"><i data-i="download"></i><span>สำรอง</span></button>
@@ -613,6 +690,94 @@
   </div>
   <input type="file" id="sFile" accept="image/*" hidden>
 </section>
+
+<section class="cert" id="cert" hidden>
+  <div class="docbar">
+    <div class="db-l">
+      <div class="db-title"><b>สำเนาถูกต้อง</b><span class="db-cus" id="cpCount"></span></div>
+      <div class="autoinfo"><span class="dot on"></span><span>ประมวลผลในเครื่องนี้เท่านั้น ไม่ส่งรูปออกไปภายนอก และล้างรูปทิ้งเมื่อออกจากหน้า</span></div>
+    </div>
+    <div class="db-r">
+      <span class="cp-warn"><i data-i="alert"></i><span>ตอนพิมพ์ตั้งเป็น <b>Actual size / 100%</b> ห้ามเลือก Fit to page</span></span>
+      <button class="btn" id="cpPrint" title="พิมพ์ขนาดจริง"><i data-i="printer"></i>พิมพ์</button>
+      <button class="btn dark" id="cpPdf" title="ดาวน์โหลด PDF"><i data-i="download"></i>PDF</button>
+    </div>
+  </div>
+  <div class="cp-body">
+    <div class="cp-ctl">
+      <div class="cp-step">
+        <h4><span class="n">1</span>อัปโหลดรูป<small>1 รูป = 1 หน้า</small></h4>
+        <label class="cp-drop" id="cpDrop"><i data-i="image"></i><span>ลากรูปมาวาง หรือคลิกเพื่อเลือก</span><small>ใส่ได้หลายรูป · JPG / PNG / HEIC จากมือถือ</small>
+          <input type="file" id="cpFile" accept="image/*" multiple hidden></label>
+        <div class="cp-row mt"><button class="btn grow1" id="cpCam"><i data-i="camera"></i>ถ่ายรูปจากมือถือ</button></div>
+        <input type="file" id="cpCamFile" accept="image/*" capture="environment" hidden>
+        <div class="cp-pages" id="cpPages"></div>
+      </div>
+      <div class="cp-step need">
+        <h4><span class="n">2</span>ชนิดเอกสาร<small>กำหนดขนาดจริงบนกระดาษ</small></h4>
+        <select id="cpType">
+          <option value="id" data-i="idcard">บัตรประชาชน · 85.6 × 54 มม.</option>
+          <option value="dl" data-i="idcard">ใบขับขี่ · 85.6 × 54 มม.</option>
+          <option value="book" data-i="book">สมุดบัญชี (หน้าชื่อและเลขบัญชี)</option>
+          <option value="full" data-i="file">สำเนาเต็มหน้า เช่น ทะเบียนบ้าน</option>
+          <option value="custom" data-i="ruler">กำหนดเอง (มม.)</option>
+        </select>
+        <div class="cp-sz" id="cpSz"><input class="cp-in" id="cpW" type="number" step="0.1" min="10" max="200"><span>×</span><input class="cp-in" id="cpH" type="number" step="0.1" min="10" max="280"><span>มม.</span></div>
+        <div class="cp-info" id="cpSzInfo"></div>
+      </div>
+      <div class="cp-step need">
+        <h4><span class="n">3</span>ครอปและดัดตรง<small>ลากจุดมุมทั้ง 4</small></h4>
+        <canvas class="cp-crop" id="cpCrop"></canvas>
+        <div class="cp-row mt">
+          <button class="btn grow1" id="cpAuto"><i data-i="scan"></i>หาขอบอัตโนมัติ</button>
+          <button class="btn" id="cpRot" title="หมุน 90°"><i data-i="rotate"></i>หมุน 90°</button>
+          <button class="btn" id="cpReset" title="วางจุดกลับค่าเริ่มต้น"><i data-i="repeat"></i></button>
+        </div>
+      </div>
+      <div class="cp-step need">
+        <h4><span class="n">4</span>ปรับแบบถ่ายเอกสาร</h4>
+        <div class="cp-dark"><button class="btn dark" id="cpDarker"><i data-i="contrast"></i>เข้มขึ้น</button><button class="btn" id="cpLighter"><i data-i="sun"></i>จางลง</button></div>
+        <label class="cp-sl">จุดดำ<input type="range" id="cpBlack" min="60" max="210" step="1"><output></output></label>
+        <label class="cp-sl">จุดขาว<input type="range" id="cpWhite" min="180" max="255" step="1"><output></output></label>
+        <label class="cp-sl">ความเข้มกลาง<input type="range" id="cpGamma" min="1" max="2.6" step="0.05"><output></output></label>
+        <label class="cp-sl">ความคม<input type="range" id="cpSharp" min="0" max="2" step="0.1"><output></output></label>
+        <button class="cp-lnk" id="cpLvReset">คืนค่าเริ่มต้น</button>
+      </div>
+      <div class="cp-step need">
+        <h4><span class="n">5</span>ข้อความคาด<small>ลากบนพรีวิวเพื่อย้าย</small></h4>
+        <span class="cp-lbl">บรรทัด 1</span><input class="cp-in" id="cpL1">
+        <span class="cp-lbl">บรรทัด 2 (วัตถุประสงค์)</span><input class="cp-in" id="cpL2">
+        <div class="cp-chips" id="cpChips"></div>
+        <label class="cp-sl">มุมเอียง<input type="range" id="cpAng" min="-45" max="45" step="1"><output></output></label>
+        <label class="cp-sl">ขนาด<input type="range" id="cpSize" min="40" max="220" step="5"><output></output></label>
+        <div class="cp-row mt"><button class="btn grow1" id="cpAddSt"><i data-i="plus"></i>เพิ่มข้อความคาด</button><button class="btn danger" id="cpDelSt"><i data-i="trash"></i>ลบอันที่เลือก</button></div>
+        <div class="cp-alert"><i data-i="alert"></i><span>ห้ามคาดทับ <b>ชื่อ เลขบัญชี เลขบัตร หรือวันเกิด</b> ค่าเริ่มต้นวางไว้ช่วงล่างของเอกสาร ตรวจในพรีวิวทุกครั้งก่อนส่งออก</span></div>
+      </div>
+      <div class="cp-step">
+        <h4><span class="n">6</span>ลงนาม<small>จากผู้ออกเอกสาร</small></h4>
+        <select id="cpIssuer"></select>
+        <div class="cp-sig" id="cpSigBox"></div>
+        <label class="cp-sw"><span>ไม่ใส่ลายเซ็น (เซ็นสดเอง)</span><span class="switch"><input type="checkbox" id="cpNoSig"><i></i></span></label>
+        <button class="cp-lnk" id="cpGoSet">แก้ลายเซ็น / ชื่อ ในหน้าตั้งค่า (รูปที่อัปโหลดจะถูกล้าง)</button>
+      </div>
+      <div class="cp-step">
+        <h4><span class="n">7</span>ความรู้สึกแบบสแกน</h4>
+        <label class="cp-sw" style="margin-top:0"><span>ใส่เม็ดสแกนและเอียงหน้าเล็กน้อย</span><span class="switch"><input type="checkbox" id="cpScan"><i></i></span></label>
+      </div>
+      <div class="cp-step">
+        <h4><span class="n">8</span>ชื่อไฟล์</h4>
+        <input class="cp-in" id="cpName">
+        <div class="cp-info">ใช้ได้เฉพาะตัวอักษร ตัวเลข _ - และช่องว่าง · เว้นว่างไว้เพื่อตั้งชื่ออัตโนมัติ</div>
+      </div>
+    </div>
+    <div class="cp-view" id="cpView">
+      <div class="cp-vbar"><span>พรีวิว A4 · <b id="cpPgLbl">-</b></span><span class="grow"></span><button class="mini" id="cpPrev"><i data-i="back"></i>ก่อนหน้า</button><button class="mini" id="cpNext">ถัดไป<i data-i="arrowr"></i></button></div>
+      <div class="cp-sheet" id="cpSheet"><canvas id="cpCanvas"></canvas>
+        <div class="empty2" id="cpEmpty"><i data-i="stamp"></i><div>ยังไม่มีรูป<br>อัปโหลดรูปบัตรประชาชน สมุดบัญชี หรือเอกสารทางซ้าย</div></div></div>
+    </div>
+  </div>
+</section>
+<div id="cpPrintBox"></div>
 
 <main class="main">
 <div class="docbar no-print" id="docbar">
@@ -814,6 +979,17 @@ const ICONS={
   qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
   chevron:'<path d="m6 9 6 6 6-6"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  /* certified-copy tool */
+  stamp:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M14 3v6h6v2"/><circle cx="17" cy="17" r="4"/><path d="m15.3 17 1.2 1.2 2.2-2.4"/>',
+  camera:'<path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
+  rotate:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 9h8M8 12h8M8 15h5"/>',
+  contrast:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  idcard:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.5-1.3 1.5-2 2.7-2s2.2.7 2.7 2M14 10h4M14 13h4"/>',
+  book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
+  ruler:'<path d="m3 16 13-13 5 5L8 21z"/><path d="m7 12 2 2M10 9l2 2M13 6l2 2"/>',
+  alert:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
   inbox:'<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/>'
 };
 const ic=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
@@ -2271,9 +2447,9 @@ $('#btnSaveCus').onclick=()=>{
 /* ----- settings screen ----- */
 let sTab='customers',sSel=null,sDraft=null,sImgKey=null;
 function setNav(id){document.querySelectorAll('.side .nav:not(.sm)').forEach(b=>b.classList.toggle('on',b.id===id))}
-function openSettings(tab){sTab=tab||sTab;sSel=null;$('#settings').classList.add('open');setNav('btnSettings');renderSettings()}
+function openSettings(tab){if(typeof certClose==='function')certClose();sTab=tab||sTab;sSel=null;$('#settings').classList.add('open');setNav('btnSettings');renderSettings()}
 function closeSettings(){_sOpen=false;$('#settings').classList.remove('open');setNav('btnEditor');refreshPickers()}
-const toEditor=()=>{if($('#settings').classList.contains('open'))closeSettings()};
+const toEditor=()=>{if(typeof certClose==='function')certClose();if($('#settings').classList.contains('open'))closeSettings()};
 let _sTab=null,_sSel=null,_sOpen=false;
 function renderSettings(){
   document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===sTab);const t=b.dataset.t;
@@ -2520,7 +2696,7 @@ function save(){
       clearTimeout(save.t);save.t=setTimeout(()=>{b.classList.remove('saved');sp.textContent='บันทึก'},1600)},RM.matches?0:380)}
   else b.classList.remove('saving');
 }
-function openDrawer(o){$('#drawer').classList.toggle('open',o);$('#scrim').classList.toggle('open',o);setNav(o?'btnList':($('#settings').classList.contains('open')?'btnSettings':'btnEditor'));if(o){renderList();stagger([$('#drawer .filters'),$('#stat'),...$('#list').children].slice(0,18),120,35);$('#search').focus()}}
+function openDrawer(o){$('#drawer').classList.toggle('open',o);$('#scrim').classList.toggle('open',o);setNav(o?'btnList':($('#settings').classList.contains('open')?'btnSettings':(window.cpOpen?'btnCert':'btnEditor')));if(o){renderList();stagger([$('#drawer .filters'),$('#stat'),...$('#list').children].slice(0,18),120,35);$('#search').focus()}}
 const ymOf=d=>(d||'').slice(0,7);
 function reissue(x){
   const d=todayISO(),gap=Math.max(1,Math.round((new Date(x.due+'T00:00:00')-new Date(x.date+'T00:00:00'))/864e5)||7);
@@ -2552,7 +2728,7 @@ function openReissue(){
 $('#btnRe').onclick=openReissue;
 /* ===== custom dropdown replacing native <select> ===== */
 const DD=[];
-function ddIcon(sel,o){if(o.value==='__manage')return ic('gear');
+function ddIcon(sel,o){if(o.value==='__manage')return ic('gear');if(o.dataset.i)return ic(o.dataset.i);
   if(sel.classList.contains('banksel')){if(o.value==='__other')return ic('plus');const lg=bankLogoFor(o.value);return lg?`<img src="${lg}" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`:ic('bank')}if(sel.id==='pickService'||(sel.id==='pickService'))return ic('box');
   if(sel.id==='fMonth')return ic('calendar');const t=o.text.trim();return o.value?esc([...t][0]||'·'):ic(sel.id==='pickIssuer'?'user':'building')}
 function makeDD(sel,{big=false,icon=null}={}){
@@ -2717,6 +2893,398 @@ if(!RM.matches){
   setTimeout(()=>play($('#mono'),'flip'),500);
 }
 if(document.fonts)document.fonts.ready.then(()=>{document.querySelectorAll('textarea.ed').forEach(autosize);fit()});
+</script>
+<script>
+/* ================= สำเนาถูกต้อง : certified copy tool =================
+   Images never leave this device: no upload, no localStorage, cleared when leaving the page.
+   Only the settings in KEY_CP are kept (text, levels, custom sizes, switches). */
+const KEY_CP='invoiceApp.certcopy.v1';
+const CP_TYPES={id:{t:'บัตรประชาชน',w:85.6,h:54,card:1},dl:{t:'ใบขับขี่',w:85.6,h:54,card:1},book:{t:'สมุดบัญชี'},full:{t:'เอกสาร'},custom:{t:'เอกสาร'}};
+const CP_LV={black:135,white:236,gamma:1.6,sharp:.6};
+const CP_DEF={type:'id',book:{w:125,h:87},custom:{w:100,h:70},...CP_LV,l1:'สำเนาถูกต้อง',l2:'ใช้สำหรับสมัครงานเท่านั้น',ang:18,noSig:false,scan:true,issuer:''};
+const CP_PURPOSE=['ใช้สำหรับสมัครงานเท่านั้น','ใช้สำหรับเปิดบัญชีธนาคารเท่านั้น','ใช้สำหรับทำสัญญาเท่านั้น','ใช้สำหรับติดต่อราชการเท่านั้น','ใช้สำหรับยื่นวีซ่าเท่านั้น'];
+const PX=2480,PY=3508,DPMM=PX/210;           // 300 dpi A4
+let cp={...CP_DEF,...(()=>{try{return JSON.parse(localStorage.getItem(KEY_CP))||{}}catch{return{}}})()};
+let cpPages=[],cpCur=-1,cpSel=0,cpSigImg=null;var cpOpen=false;
+const cpSave=()=>{clearTimeout(cpSave.t);cpSave.t=setTimeout(()=>{try{localStorage.setItem(KEY_CP,JSON.stringify(cp))}catch{}},300)};
+const cpPage=()=>cpPages[cpCur];
+
+/* ---------- open / close ---------- */
+function certOpen(){
+  if(typeof closeSettings==='function'&&$('#settings').classList.contains('open'))closeSettings();
+  openDrawer(false);cpOpen=true;$('#cert').hidden=false;setNav('btnCert');cpIssuers();cpSync();cpRender();
+  if(!RM.matches)stagger($('#cert .cp-ctl').children,60,35);
+}
+function certClose(){
+  if(!cpOpen)return;cpOpen=false;$('#cert').hidden=true;
+  cpPages.forEach(p=>{p.rc.width=p.rc.height=0;p.gray=null;p.cache=null});cpPages=[];cpCur=-1;  // privacy: drop every image
+  const c=$('#cpCanvas');c.width=c.height=0;const k=$('#cpCrop');k.width=k.height=0;$('#cpPages').innerHTML='';
+  setNav('btnEditor');
+}
+window.addEventListener('pagehide',()=>{cpPages=[]});
+
+/* ---------- loading images (local only) ---------- */
+async function cpAddFiles(files){
+  const list=[...files].filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+  if(!list.length)return;
+  for(const f of list){
+    try{
+      const bmp=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(()=>cpImgFallback(f));
+      const s=Math.min(1,4000/Math.max(bmp.width,bmp.height)),rc=document.createElement('canvas');
+      rc.width=Math.round(bmp.width*s);rc.height=Math.round(bmp.height*s);
+      const g=rc.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(bmp,0,0,rc.width,rc.height);bmp.close&&bmp.close();
+      cpPages.push({rc,gray:null,q:cpInset(),type:cp.type,stamps:null,seed:Math.random()*1e9|0,cache:null});
+    }catch(e){console.error(e);flash('เปิดรูปไม่สำเร็จ: '+f.name)}
+  }
+  cpCur=cpPages.length-1;cpSel=0;cpSync();cpRender();flash('✓ เพิ่มรูปแล้ว · '+cpPages.length+' หน้า');
+}
+function cpImgFallback(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('decode'))};i.src=u})}
+const cpInset=()=>[[.1,.1],[.9,.1],[.9,.9],[.1,.9]];
+function cpGray(p){
+  if(p.gray)return p.gray;
+  const {width:w,height:h}=p.rc,d=p.rc.getContext('2d').getImageData(0,0,w,h).data,g=new Uint8Array(w*h);
+  for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
+  return p.gray=g;
+}
+function cpRotate(){
+  const p=cpPage();if(!p)return;const o=p.rc,n=document.createElement('canvas');n.width=o.height;n.height=o.width;
+  const g=n.getContext('2d');g.translate(n.width,0);g.rotate(Math.PI/2);g.drawImage(o,0,0);o.width=o.height=0;
+  p.rc=n;p.gray=null;p.cache=null;p.q=p.q.map(([x,y])=>[1-y,x]);p.q=[p.q[3],p.q[0],p.q[1],p.q[2]];cpRender();
+}
+
+/* ---------- auto edge: downscale → threshold → largest bright blob → extremes of x+y / x−y ---------- */
+function cpAutoEdge(){
+  const p=cpPage();if(!p)return;
+  const s=Math.min(1,320/Math.max(p.rc.width,p.rc.height)),w=Math.max(8,Math.round(p.rc.width*s)),h=Math.max(8,Math.round(p.rc.height*s));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(p.rc,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data,v=new Uint8Array(w*h),hist=new Uint32Array(256);
+  for(let i=0;i<v.length;i++){v[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;hist[v[i]]++}
+  let sum=0,sB=0,wB=0,best=0,t=128;for(let i=0;i<256;i++)sum+=i*hist[i];
+  for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=v.length-wB;if(!wF)break;sB+=i*hist[i];
+    const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)**2;if(b>best){best=b;t=i}}
+  const lab=new Int32Array(w*h),q=new Int32Array(w*h);let bestN=0,bestL=0,L=0;
+  for(let i=0;i<v.length;i++){if(v[i]<=t||lab[i])continue;L++;let a=0,b=0;q[b++]=i;lab[i]=L;
+    while(a<b){const k=q[a++],x=k%w,y=(k/w)|0;
+      if(x>0&&!lab[k-1]&&v[k-1]>t){lab[k-1]=L;q[b++]=k-1}if(x<w-1&&!lab[k+1]&&v[k+1]>t){lab[k+1]=L;q[b++]=k+1}
+      if(y>0&&!lab[k-w]&&v[k-w]>t){lab[k-w]=L;q[b++]=k-w}if(y<h-1&&!lab[k+w]&&v[k+w]>t){lab[k+w]=L;q[b++]=k+w}}
+    if(b>bestN){bestN=b;bestL=L}}
+  if(bestN<w*h*.04){flash('หาขอบไม่เจอ ลองลากจุดมุมเอง');return}
+  let tl=[0,0,1e9],br=[0,0,-1e9],tr=[0,0,-1e9],bl=[0,0,1e9];
+  for(let i=0;i<lab.length;i++){if(lab[i]!==bestL)continue;const x=i%w,y=(i/w)|0,s1=x+y,s2=x-y;
+    if(s1<tl[2])tl=[x,y,s1];if(s1>br[2])br=[x,y,s1];if(s2>tr[2])tr=[x,y,s2];if(s2<bl[2])bl=[x,y,s2]}
+  p.q=[tl,tr,br,bl].map(([x,y])=>[(x+.5)/w,(y+.5)/h]);p.cache=null;cpRender();flash('✓ วางจุดมุมตามขอบที่พบแล้ว ตรวจอีกครั้งได้');
+}
+
+/* ---------- size of the document on paper (mm) ---------- */
+function cpQuadPx(p){const W=p.rc.width,H=p.rc.height;return p.q.map(([x,y])=>[x*W,y*H])}
+function cpQuadAspect(p){const q=cpQuadPx(p),L=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  return ((L(q[0],q[1])+L(q[3],q[2]))/2)/Math.max(1,(L(q[0],q[3])+L(q[1],q[2]))/2)}
+function cpDocMM(p){
+  const T=CP_TYPES[p.type];let w,h;
+  if(p.type==='full'){const a=cpQuadAspect(p),bw=194,bh=297-8-40-8;w=bw;h=bw/a;if(h>bh){h=bh;w=bh*a}return{w,h}}
+  if(T.card){w=T.w;h=T.h}else{const s=cp[p.type];w=+s.w||100;h=+s.h||70}
+  if(cpQuadAspect(p)<1!==w<h)[w,h]=[h,w];   // photo is portrait → keep the paper size portrait too
+  return{w,h};
+}
+function cpLayout(p){const {w,h}=cpDocMM(p);const x=(210-w)/2,y=p.type==='full'?8:28;return{x,y,w,h,card:!!CP_TYPES[p.type].card}}
+
+/* ---------- perspective warp (4-point homography, inverse mapping + bilinear) ---------- */
+function cpHomo(q){
+  const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,sx=x0-x1+x2-x3,sy=y0-y1+y2-y3;let a,b,c,d,e,f,g=0,h=0;
+  if(Math.abs(sx)<1e-9&&Math.abs(sy)<1e-9){a=x1-x0;b=x3-x0;c=x0;d=y1-y0;e=y3-y0;f=y0}
+  else{const dx1=x1-x2,dx2=x3-x2,dy1=y1-y2,dy2=y3-y2,den=dx1*dy2-dx2*dy1;g=(sx*dy2-dx2*sy)/den;h=(dx1*sy-sx*dy1)/den;
+    a=x1-x0+g*x1;b=x3-x0+h*x3;c=x0;d=y1-y0+g*y1;e=y3-y0+h*y3;f=y0}
+  return[a,b,c,d,e,f,g,h];
+}
+function cpBox(src,w,h,k){ // box downscale by integer k (anti-alias before sampling)
+  const W=Math.floor(w/k),H=Math.floor(h/k),o=new Uint8Array(W*H),kk=k*k;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0;for(let j=0;j<k;j++){let r=(y*k+j)*w+x*k;for(let i=0;i<k;i++)s+=src[r+i]}o[y*W+x]=s/kk}
+  return{g:o,w:W,h:H};
+}
+function cpWarp(p,ow,oh){
+  let g=cpGray(p),w=p.rc.width,h=p.rc.height,q=cpQuadPx(p);
+  const L=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),k=Math.floor(Math.min(Math.max(L(q[0],q[1]),L(q[3],q[2]))/ow,Math.max(L(q[0],q[3]),L(q[1],q[2]))/oh));
+  if(k>=2){({g,w,h}=cpBox(g,w,h,k));q=q.map(([x,y])=>[x/k-.5+.5/k,y/k-.5+.5/k])}
+  const [a,b,c,d,e,f,G,H]=cpHomo(q),o=new Uint8Array(ow*oh);
+  for(let y=0;y<oh;y++){const v=(y+.5)/oh;
+    for(let x=0;x<ow;x++){const u=(x+.5)/ow,z=G*u+H*v+1;let X=(a*u+b*v+c)/z-.5,Y=(d*u+e*v+f)/z-.5;
+      if(X<0)X=0;else if(X>w-1.001)X=w-1.001;if(Y<0)Y=0;else if(Y>h-1.001)Y=h-1.001;
+      const xi=X|0,yi=Y|0,fx=X-xi,fy=Y-yi,i=yi*w+xi,t=g[i]+(g[i+1]-g[i])*fx,B=g[i+w]+(g[i+w+1]-g[i+w])*fx;
+      o[y*ow+x]=t+(B-t)*fy}}
+  return o;
+}
+
+/* ---------- photocopy look: gray → flatten background → levels+gamma → unsharp ---------- */
+function cpBlur3(s,w,h){const o=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){const y0=y?y-1:0,y1=y<h-1?y+1:y;for(let x=0;x<w;x++){const x0=x?x-1:0,x1=x<w-1?x+1:x;
+    o[y*w+x]=(s[y0*w+x0]+s[y0*w+x]+s[y0*w+x1]+s[y*w+x0]+s[y*w+x]+s[y*w+x1]+s[y1*w+x0]+s[y1*w+x]+s[y1*w+x1])/9}}return o}
+function cpCopyLook(src,w,h){
+  // 1) wide blur = shrink to 1/16 (+ a small max filter so text does not darken the paper estimate), blur, stretch back
+  const k=16,sw=Math.max(1,Math.ceil(w/k)),sh=Math.max(1,Math.ceil(h/k));let sm=new Float32Array(sw*sh);
+  for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let s=0,n=0;for(let j=y*k;j<Math.min(h,y*k+k);j++)for(let i=x*k;i<Math.min(w,x*k+k);i++){s+=src[j*w+i];n++}sm[y*sw+x]=s/n}
+  const mx=new Float32Array(sw*sh);for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let m=0;for(let j=Math.max(0,y-1);j<=Math.min(sh-1,y+1);j++)for(let i=Math.max(0,x-1);i<=Math.min(sw-1,x+1);i++)m=Math.max(m,sm[j*sw+i]);mx[y*sw+x]=m}
+  for(let r=0;r<2;r++){const t=new Float32Array(sw*sh);for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){let s=0,n=0;for(let j=Math.max(0,y-1);j<=Math.min(sh-1,y+1);j++)for(let i=Math.max(0,x-1);i<=Math.min(sw-1,x+1);i++){s+=mx[j*sw+i];n++}t[y*sw+x]=s/n}mx.set(t)}
+  // 2+3) divide by background, then levels with gamma via a lookup table
+  const lut=new Uint8Array(256),B=cp.black,W=Math.max(cp.black+5,cp.white);
+  for(let v=0;v<256;v++){const t=Math.min(1,Math.max(0,(v-B)/(W-B)));lut[v]=Math.round(255*Math.pow(t,cp.gamma))}
+  const o=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){const fy=Math.min(sh-1,Math.max(0,(y+.5)/k-.5)),y0=fy|0,y1=Math.min(sh-1,y0+1),ty=fy-y0;
+    for(let x=0;x<w;x++){const fx=Math.min(sw-1,Math.max(0,(x+.5)/k-.5)),x0=fx|0,x1=Math.min(sw-1,x0+1),tx=fx-x0;
+      const bg=(mx[y0*sw+x0]*(1-tx)+mx[y0*sw+x1]*tx)*(1-ty)+(mx[y1*sw+x0]*(1-tx)+mx[y1*sw+x1]*tx)*ty;
+      o[y*w+x]=lut[Math.min(255,Math.round(src[y*w+x]*255/Math.max(24,bg)))]}}
+  // 4) light unsharp mask
+  if(cp.sharp>0){const bl=cpBlur3(o,w,h),a=cp.sharp;for(let i=0;i<o.length;i++){const v=o[i]+a*(o[i]-bl[i]);o[i]=v<0?0:v>255?255:v}}
+  return o;
+}
+function cpDocCanvas(p,dpmm){
+  const lay=cpLayout(p),ow=Math.max(8,Math.round(lay.w*dpmm)),oh=Math.max(8,Math.round(lay.h*dpmm));
+  const key=[ow,oh,p.q.flat().join(),p.rc.width,cp.black,cp.white,cp.gamma,cp.sharp].join('|');
+  if(p.cache&&p.cache.key===key)return p.cache.c;
+  const g=cpCopyLook(cpWarp(p,ow,oh),ow,oh),c=document.createElement('canvas');c.width=ow;c.height=oh;
+  const ctx=c.getContext('2d'),id=ctx.createImageData(ow,oh),d=id.data;
+  for(let i=0,j=0;i<g.length;i++,j+=4){d[j]=d[j+1]=d[j+2]=g[i];d[j+3]=255}ctx.putImageData(id,0,0);
+  p.cache={key,c};return c;
+}
+
+/* ---------- stamps (separate layer over the document) ---------- */
+function cpDefStamp(p,i=0){return{fx:.42,fy:Math.min(.84,.74+i*.08),ang:cp.ang,s:100}}
+function cpStamps(p){if(!p.stamps)p.stamps=[cpDefStamp(p)];return p.stamps}
+function cpStampGeom(p,st,lay){ // geometry in mm
+  const fs=Math.max(4.5,Math.min(13,lay.w*.075))*st.s/100;
+  return{cx:lay.x+lay.w*st.fx,cy:lay.y+lay.h*st.fy,fs,f2:fs*.6,ang:-st.ang*Math.PI/180};
+}
+function cpDrawStamp(ctx,p,st,lay,m,sel){
+  const G=cpStampGeom(p,st,lay),fs=G.fs*m,f2=G.f2*m,l1=cp.l1||'',l2=cp.l2||'';
+  ctx.save();ctx.translate(G.cx*m,G.cy*m);ctx.rotate(G.ang);ctx.fillStyle=ctx.strokeStyle='#000';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font=`600 ${fs}px Prompt, sans-serif`;const w1=ctx.measureText(l1).width;
+  ctx.font=`500 ${f2}px Prompt, sans-serif`;const w2=l2?ctx.measureText(l2).width:0;
+  const w=Math.max(w1,w2)+fs*.9,y1=l2?-f2*.7:0,y2=fs*.42+f2*.45,top=y1-fs*.92,bot=(l2?y2:y1)+(l2?f2*.85:fs*.78),lw=Math.max(1,fs*.075);
+  ctx.font=`600 ${fs}px Prompt, sans-serif`;ctx.fillText(l1,0,y1);
+  if(l2){ctx.font=`500 ${f2}px Prompt, sans-serif`;ctx.fillText(l2,0,y2)}
+  ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-w/2,top);ctx.lineTo(w/2,top);ctx.moveTo(-w/2,bot);ctx.lineTo(w/2,bot);ctx.stroke();
+  if(sel){ctx.setLineDash([6,5]);ctx.lineWidth=1.5;ctx.strokeStyle='#7a4cc0';ctx.strokeRect(-w/2-6,top-6,w+12,bot-top+12)}
+  ctx.restore();st._hit={w:w/m+2,t:top/m-1,b:bot/m+1};
+}
+function cpHitStamp(p,mx,my){
+  const lay=cpLayout(p),a=cpStamps(p);
+  for(let i=a.length-1;i>=0;i--){const st=a[i],G=cpStampGeom(p,st,lay),h=st._hit;if(!h)continue;
+    const dx=mx-G.cx,dy=my-G.cy,c=Math.cos(-G.ang),s=Math.sin(-G.ang),lx=dx*c-dy*s,ly=dx*s+dy*c;
+    if(Math.abs(lx)<=h.w/2&&ly>=h.t&&ly<=h.b)return i}
+  return -1;
+}
+
+/* ---------- whole A4 page ---------- */
+function cpRng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+let cpGauss=null;
+function cpCompose(p,W,ui){
+  const m=W/210,H=W===PX?PY:Math.round(297*m),lay=cpLayout(p),c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  const dc=cpDocCanvas(p,Math.min(DPMM,m*(ui?1.5:1)));x.imageSmoothingQuality='high';
+  x.save();if(lay.card){x.beginPath();x.roundRect(lay.x*m,lay.y*m,lay.w*m,lay.h*m,3*m);x.clip()}
+  x.drawImage(dc,lay.x*m,lay.y*m,lay.w*m,lay.h*m);x.restore();
+  if(lay.card){x.strokeStyle='#9a9a9a';x.lineWidth=Math.max(1,.25*m);x.beginPath();x.roundRect(lay.x*m,lay.y*m,lay.w*m,lay.h*m,3*m);x.stroke()}
+  cpStamps(p).forEach((st,i)=>cpDrawStamp(x,p,st,lay,m,ui&&i===cpSel));
+  // signature block: line ~25 mm under the document so the signature never covers it
+  const iss=cpIssuer(),name=iss?(iss.signName||iss.name||''):'',ly=(lay.y+lay.h+25)*m,cx=105*m;
+  x.fillStyle='#000';x.textBaseline='alphabetic';x.font=`400 ${4.2*m}px Prompt, sans-serif`;
+  const lab='ลงชื่อ',lw=x.measureText(lab).width,dw=62*m,x0=cx-(lw+2*m+dw)/2;
+  x.textAlign='left';x.fillText(lab,x0,ly);
+  const d0=x0+lw+2*m;for(let i=0;i<dw;i+=1.4*m)x.fillRect(d0+i,ly-.3*m,.45*m,.45*m);
+  if(!cp.noSig&&cpSigImg&&cpSigImg.complete&&cpSigImg.naturalWidth){
+    const s=Math.min(52*m/cpSigImg.naturalWidth,15*m/cpSigImg.naturalHeight);const sw=cpSigImg.naturalWidth*s,sh=cpSigImg.naturalHeight*s;
+    x.drawImage(cpSigImg,d0+dw/2-sw/2,ly-sh+1.5*m,sw,sh)}
+  x.textAlign='center';x.fillText(name?`( ${name} )`:'(                                        )',d0+dw/2,ly+8*m);
+  // scan feel: tiny rotation + gaussian noise, then everything to grayscale (photocopy is black & white)
+  const out=document.createElement('canvas');out.width=W;out.height=H;const o=out.getContext('2d');o.fillStyle='#fff';o.fillRect(0,0,W,H);
+  const r=cpRng(p.seed);
+  if(cp.scan){const a=(.2+r()*.1)*(r()<.5?-1:1)*Math.PI/180;o.translate(W/2,H/2);o.rotate(a);o.translate(-W/2,-H/2)}
+  o.drawImage(c,0,0);o.setTransform(1,0,0,1,0,0);c.width=c.height=0;
+  const id=o.getImageData(0,0,W,H),d=id.data;
+  if(cp.scan&&!cpGauss){cpGauss=new Float32Array(65536);const R=cpRng(7);for(let i=0;i<65536;i+=2){const u=Math.max(1e-9,R()),v=R(),k=Math.sqrt(-2*Math.log(u));cpGauss[i]=k*Math.cos(2*Math.PI*v);cpGauss[i+1]=k*Math.sin(2*Math.PI*v)}}
+  let s=(p.seed>>>0)||1;const sig=4.5;
+  for(let j=0;j<d.length;j+=4){let v=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
+    if(cp.scan){s^=s<<13;s^=s>>>17;s^=s<<5;v+=cpGauss[s&65535]*sig;v=v<0?0:v>255?255:v}
+    d[j]=d[j+1]=d[j+2]=v}
+  o.putImageData(id,0,0);return out;
+}
+
+/* ---------- UI: crop editor ---------- */
+let cpDrag=null;
+function cpCropDraw(){
+  const cv=$('#cpCrop'),p=cpPage();if(!p){cv.width=cv.height=0;return}
+  const dpr=devicePixelRatio||1,cw=cv.clientWidth||370,s=Math.min(cw/p.rc.width,380/p.rc.height),w=Math.round(p.rc.width*s),h=Math.round(p.rc.height*s);
+  cv.style.height=h+'px';cv.width=cw*dpr;cv.height=h*dpr;const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  const ox=(cw-w)/2;cv._map={ox,w,h};x.drawImage(p.rc,ox,0,w,h);
+  const P=p.q.map(([a,b])=>[ox+a*w,b*h]);
+  x.fillStyle='rgba(18,18,20,.45)';x.beginPath();x.rect(0,0,cw,h);x.moveTo(...P[0]);P.slice(1).forEach(q=>x.lineTo(...q));x.closePath();x.fill('evenodd');
+  x.strokeStyle='#b897ee';x.lineWidth=2;x.beginPath();x.moveTo(...P[0]);P.slice(1).forEach(q=>x.lineTo(...q));x.closePath();x.stroke();
+  P.forEach(([a,b],i)=>{x.beginPath();x.arc(a,b,cpDrag&&cpDrag.i===i?10:8,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=3;x.strokeStyle='#5b2d90';x.stroke()});
+  if(cpDrag){ // loupe for precise corners
+    const [qx,qy]=p.q[cpDrag.i],R=46,z=3/s*1,sx=qx*p.rc.width,sy=qy*p.rc.height,L=P[cpDrag.i][0]<cw/2?cw-R-8:R+8;
+    x.save();x.beginPath();x.arc(L,R+8,R,0,7);x.clip();x.fillStyle='#000';x.fillRect(L-R,8,2*R,2*R);
+    x.drawImage(p.rc,sx-R/(3*s),sy-R/(3*s),2*R/(3*s),2*R/(3*s),L-R,8,2*R,2*R);
+    x.strokeStyle='#ff4d6d';x.lineWidth=1;x.beginPath();x.moveTo(L-R,R+8);x.lineTo(L+R,R+8);x.moveTo(L,8);x.lineTo(L,2*R+8);x.stroke();x.restore();
+    x.lineWidth=3;x.strokeStyle='#fff';x.beginPath();x.arc(L,R+8,R,0,7);x.stroke()}
+}
+(()=>{const cv=$('#cpCrop');
+  const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  cv.onpointerdown=e=>{const p=cpPage(),M=cv._map;if(!p||!M)return;const [mx,my]=pos(e);let bi=-1,bd=30;
+    p.q.forEach(([a,b],i)=>{const d=Math.hypot(M.ox+a*M.w-mx,b*M.h-my);if(d<bd){bd=d;bi=i}});
+    if(bi<0)return;cpDrag={i:bi};cv.setPointerCapture(e.pointerId);cpCropDraw()};
+  cv.onpointermove=e=>{if(!cpDrag)return;const p=cpPage(),M=cv._map,[mx,my]=pos(e);
+    p.q[cpDrag.i]=[Math.min(1,Math.max(0,(mx-M.ox)/M.w)),Math.min(1,Math.max(0,my/M.h))];cpCropDraw();cpPreviewSoon()};
+  cv.onpointerup=cv.onpointercancel=()=>{if(!cpDrag)return;cpDrag=null;cpCropDraw();cpPreviewSoon()};
+})();
+
+/* ---------- UI: preview + dragging stamps ---------- */
+let cpRaf=0;
+function cpPreviewSoon(){cancelAnimationFrame(cpRaf);cpRaf=requestAnimationFrame(cpPreview)}
+function cpPreview(){
+  const p=cpPage(),cv=$('#cpCanvas');$('#cpEmpty').hidden=!!p;
+  if(!p){cv.width=cv.height=0;return}
+  const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(($('#cpSheet').clientWidth||560)*dpr),img=cpCompose(p,W,true);
+  cv.width=img.width;cv.height=img.height;cv.getContext('2d').drawImage(img,0,0);img.width=img.height=0;
+}
+(()=>{const cv=$('#cpCanvas');let drag=null;
+  const mm=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*210,(e.clientY-r.top)/r.height*297]};
+  cv.onpointerdown=e=>{const p=cpPage();if(!p)return;const [x,y]=mm(e),i=cpHitStamp(p,x,y);if(i<0)return;
+    cpSel=i;const st=p.stamps[i];drag={x,y,fx:st.fx,fy:st.fy};cv.setPointerCapture(e.pointerId);cpSyncStamp();cpPreviewSoon()};
+  cv.onpointermove=e=>{const p=cpPage();if(!p)return;const [x,y]=mm(e);
+    if(!drag){cv.style.cursor=cpHitStamp(p,x,y)>=0?'move':'default';return}
+    const lay=cpLayout(p),st=p.stamps[cpSel];st.fx=drag.fx+(x-drag.x)/lay.w;st.fy=drag.fy+(y-drag.y)/lay.h;cpPreviewSoon()};
+  cv.onpointerup=cv.onpointercancel=()=>{drag=null};
+})();
+
+/* ---------- UI: controls ---------- */
+function cpIssuer(){const a=db('issuers');return a.find(x=>x.id===cp.issuer)||a.find(x=>x.isDefault)||a[0]||null}
+function cpIssuers(){
+  const sel=$('#cpIssuer'),a=db('issuers'),i=cpIssuer();
+  sel.innerHTML=a.length?a.map(x=>`<option value="${esc(x.id)}">${esc(x.signName||x.name||'ไม่มีชื่อ')}${x.isDefault?' ★':''}</option>`).join(''):'<option value="">ยังไม่มีผู้ออกเอกสาร</option>';
+  if(i)sel.value=i.id;
+  cpSigImg=null;const box=$('#cpSigBox');
+  if(i&&i.signature){cpSigImg=new Image();cpSigImg.onload=cpPreviewSoon;cpSigImg.src=i.signature}
+  box.innerHTML=i?`<div class="im">${i.signature?`<img src="${esc(i.signature)}" alt="">`:'ไม่มีลายเซ็น'}</div><div><b></b><small></small></div>`
+    :`<div class="im">${ic('pen')}</div><div><b>ยังไม่ได้ตั้งค่า</b><small>เพิ่มชื่อและลายเซ็นในหน้า ตั้งค่า → ผู้ออกเอกสาร</small></div>`;
+  if(i){box.querySelector('b').textContent='( '+(i.signName||i.name||'')+' )';box.querySelector('small').textContent=i.signature?'ลายเซ็นจากหน้าตั้งค่า':'ยังไม่มีรูปลายเซ็น จะเว้นที่ให้เซ็นสด'}
+  DD.forEach(f=>f());
+}
+const cpOut=(id,t)=>{const el=$(id);el.nextElementSibling.textContent=t};
+function cpSyncStamp(){
+  const p=cpPage(),st=p&&cpStamps(p)[cpSel];
+  $('#cpAng').value=st?st.ang:cp.ang;cpOut('#cpAng',(st?st.ang:cp.ang)+'°');
+  $('#cpSize').value=st?st.s:100;cpOut('#cpSize',(st?st.s:100)+'%');
+  $('#cpDelSt').disabled=!st;
+}
+function cpSync(){
+  const p=cpPage(),t=p?p.type:cp.type;
+  $('#cpType').value=t;DD.forEach(f=>f());
+  const edit=t==='book'||t==='custom';$('#cpSz').hidden=!edit;
+  if(edit){$('#cpW').value=cp[t].w;$('#cpH').value=cp[t].h}
+  const d=p?cpDocMM(p):null;
+  $('#cpSzInfo').innerHTML=t==='full'?'ย่อขยายให้พอดี A4 เหลือขอบประมาณ 8 มม. และเว้นที่ด้านล่างสำหรับลงนาม'+(d?` · <b>${d.w.toFixed(1)} × ${d.h.toFixed(1)} มม.</b>`:'')
+    :(t==='book'?'ค่าประมาณของสมุดบัญชีทั่วไป แก้ได้ตามขนาดจริง · ':'')+(d?`ขนาดบนกระดาษ <b>${d.w.toFixed(1)} × ${d.h.toFixed(1)} มม.</b> · ${Math.round(d.w*DPMM)} × ${Math.round(d.h*DPMM)} px ที่ 300 dpi`:'');
+  [['#cpBlack',cp.black,cp.black],['#cpWhite',cp.white,cp.white],['#cpGamma',cp.gamma,(+cp.gamma).toFixed(2)],['#cpSharp',cp.sharp,(+cp.sharp).toFixed(1)]].forEach(([id,v,t])=>{$(id).value=v;cpOut(id,t)});
+  if(document.activeElement!==$('#cpL1'))$('#cpL1').value=cp.l1;if(document.activeElement!==$('#cpL2'))$('#cpL2').value=cp.l2;
+  $('#cpChips').querySelectorAll('.cp-chip').forEach(b=>b.classList.toggle('on',b.textContent===cp.l2));
+  $('#cpNoSig').checked=cp.noSig;$('#cpScan').checked=cp.scan;$('#cpName').placeholder=cpFileName();
+  cpSyncStamp();
+  document.querySelectorAll('#cert .cp-step.need').forEach(s=>s.classList.toggle('off',!p));
+  $('#cpCount').textContent=cpPages.length?cpPages.length+' หน้า':'';
+  $('#cpPgLbl').textContent=p?`หน้า ${cpCur+1} / ${cpPages.length}`:'-';
+  $('#cpPrev').disabled=cpCur<=0;$('#cpNext').disabled=cpCur>=cpPages.length-1;
+  const box=$('#cpPages');box.innerHTML='';
+  cpPages.forEach((pg,i)=>{const el=document.createElement('div');el.className='cp-pg'+(i===cpCur?' on':'');
+    if(!pg.thumb){const c=document.createElement('canvas'),s=124/Math.max(pg.rc.width,pg.rc.height);c.width=pg.rc.width*s;c.height=pg.rc.height*s;c.getContext('2d').drawImage(pg.rc,0,0,c.width,c.height);pg.thumb=c.toDataURL('image/jpeg',.7)}
+    el.style.backgroundImage=`url(${pg.thumb})`;el.innerHTML=`<span>หน้า ${i+1}</span><button class="x" title="ลบหน้านี้">${ic('x')}</button>`;
+    el.onclick=()=>{cpCur=i;cpSel=0;cpSync();cpRender()};
+    el.querySelector('.x').onclick=e=>{e.stopPropagation();pg.rc.width=pg.rc.height=0;cpPages.splice(i,1);cpCur=Math.min(cpCur,cpPages.length-1);cpSync();cpRender()};
+    box.appendChild(el)});
+}
+function cpRender(){cpSync();cpCropDraw();cpPreviewSoon()}
+function cpSet(k,v){cp[k]=v;cpSave();cpSync();cpPreviewSoon()}
+(()=>{
+  makeDD($('#cpType'),{big:true});makeDD($('#cpIssuer'),{big:true});
+  $('#cpChips').innerHTML=CP_PURPOSE.map(t=>`<button class="cp-chip">${t}</button>`).join('');
+  $('#cpChips').onclick=e=>{const b=e.target.closest('.cp-chip');if(b)cpSet('l2',b.textContent)};
+  const drop=$('#cpDrop');
+  $('#cpFile').onchange=e=>{cpAddFiles(e.target.files);e.target.value=''};
+  $('#cpCam').onclick=()=>$('#cpCamFile').click();$('#cpCamFile').onchange=e=>{cpAddFiles(e.target.files);e.target.value=''};
+  [drop,$('#cpView')].forEach(z=>{z.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+    z.addEventListener('dragleave',()=>drop.classList.remove('over'));
+    z.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');cpAddFiles(e.dataTransfer.files)})});
+  $('#cpType').onchange=e=>{const p=cpPage();cp.type=e.target.value;cpSave();if(p){p.type=cp.type;p.cache=null}cpRender()};
+  const sz=()=>{const t=cpPage()?.type||cp.type;cp[t]={w:Math.max(10,+$('#cpW').value||0),h:Math.max(10,+$('#cpH').value||0)};cpSave();cpSync();cpPreviewSoon()};
+  $('#cpW').onchange=$('#cpH').onchange=sz;
+  $('#cpAuto').onclick=cpAutoEdge;$('#cpRot').onclick=cpRotate;
+  $('#cpReset').onclick=()=>{const p=cpPage();if(p){p.q=cpInset();cpRender()}};
+  [['#cpBlack','black'],['#cpWhite','white'],['#cpGamma','gamma'],['#cpSharp','sharp']].forEach(([id,k])=>$(id).oninput=e=>cpSet(k,+e.target.value));
+  const dark=dir=>{cp.black=Math.max(60,Math.min(210,cp.black+12*dir));cp.gamma=Math.round(Math.max(1,Math.min(2.6,cp.gamma+.12*dir))*100)/100;cpSave();cpSync();cpPreviewSoon()};
+  $('#cpDarker').onclick=()=>dark(1);$('#cpLighter').onclick=()=>dark(-1);
+  $('#cpLvReset').onclick=()=>{Object.assign(cp,CP_LV);cpSave();cpSync();cpPreviewSoon()};
+  $('#cpL1').oninput=e=>cpSet('l1',e.target.value);$('#cpL2').oninput=e=>cpSet('l2',e.target.value);
+  $('#cpAng').oninput=e=>{const p=cpPage(),st=p&&cpStamps(p)[cpSel];const v=+e.target.value;if(st)st.ang=v;cp.ang=v;cpSave();cpOut('#cpAng',v+'°');cpPreviewSoon()};
+  $('#cpSize').oninput=e=>{const p=cpPage(),st=p&&cpStamps(p)[cpSel];if(st)st.s=+e.target.value;cpOut('#cpSize',e.target.value+'%');cpPreviewSoon()};
+  $('#cpAddSt').onclick=()=>{const p=cpPage();if(!p)return;const a=cpStamps(p);a.push(cpDefStamp(p,a.length));cpSel=a.length-1;cpSyncStamp();cpPreviewSoon()};
+  $('#cpDelSt').onclick=()=>{const p=cpPage();if(!p)return;const a=cpStamps(p);if(!a.length)return;a.splice(cpSel,1);cpSel=Math.max(0,a.length-1);cpSyncStamp();cpPreviewSoon()};
+  $('#cpIssuer').onchange=e=>{cp.issuer=e.target.value;cpSave();cpIssuers();cpSync();cpPreviewSoon()};
+  $('#cpNoSig').onchange=e=>cpSet('noSig',e.target.checked);$('#cpScan').onchange=e=>cpSet('scan',e.target.checked);
+  $('#cpGoSet').onclick=()=>{certClose();openSettings('issuers')};
+  $('#cpPrev').onclick=()=>{if(cpCur>0){cpCur--;cpSel=0;cpRender()}};$('#cpNext').onclick=()=>{if(cpCur<cpPages.length-1){cpCur++;cpSel=0;cpRender()}};
+  $('#cpName').oninput=()=>{};
+  $('#cpPdf').onclick=cpExportPdf;$('#cpPrint').onclick=cpPrint;
+  $('#btnCert').onclick=certOpen;
+  addEventListener('resize',()=>{if(cpOpen){cpCropDraw();cpPreviewSoon()}});
+  document.addEventListener('keydown',e=>{if(cpOpen&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'){e.preventDefault();cpPrint()}},true);
+  if(document.fonts)document.fonts.load('600 20px Prompt').then(()=>cpOpen&&cpPreviewSoon());
+})();
+
+/* ---------- export: 300 dpi JPEG pages → tiny PDF writer (DCTDecode, one image per page) ---------- */
+function cpClean(s){return String(s||'').replace(/[^\p{L}\p{M}\p{N}_\- ]/gu,'').replace(/\s+/g,' ').trim()}
+function cpFileName(){
+  const typ=[...new Set(cpPages.map(p=>CP_TYPES[p.type].t))],t=typ.length===1?typ[0]:(typ.length?'เอกสาร':CP_TYPES[cp.type].t);
+  const iss=cpIssuer(),name=iss?(iss.signName||iss.name||''):'',purpose=(cp.l2||'').replace(/^ใช้(สำหรับ|เพื่อ)\s*/,'').replace(/\s*เท่านั้น$/,'');
+  return cpClean(['สำเนา'+t,name,purpose].filter(Boolean).join('_'))||'สำเนา';
+}
+async function cpRenderAll(){
+  if(!cpPages.length){flash('ยังไม่มีรูป อัปโหลดรูปก่อน');return null}
+  if(document.fonts)await document.fonts.load('600 40px Prompt').catch(()=>{});
+  const busy=document.createElement('div');busy.className='cp-busy';$('#cpSheet').appendChild(busy);const out=[];
+  try{for(let i=0;i<cpPages.length;i++){busy.textContent=`กำลังเรนเดอร์ 300 dpi · หน้า ${i+1}/${cpPages.length}`;await new Promise(r=>setTimeout(r,30));
+    const c=cpCompose(cpPages[i],PX,false),b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));c.width=c.height=0;out.push(b)}}
+  finally{busy.remove()}
+  return out;
+}
+function cpJpegInfo(u8){let i=2;while(i<u8.length){if(u8[i]!==0xFF){i++;continue}const m=u8[i+1],L=(u8[i+2]<<8)|u8[i+3];
+  if(m>=0xC0&&m<=0xCF&&m!==0xC4&&m!==0xC8&&m!==0xCC)return{h:(u8[i+5]<<8)|u8[i+6],w:(u8[i+7]<<8)|u8[i+8],n:u8[i+9]};i+=2+L}return{w:PX,h:PY,n:3}}
+async function cpPdf(blobs){
+  const enc=new TextEncoder(),parts=[],off=[];let len=0;const put=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const n=blobs.length,kids=[];for(let i=0;i<n;i++)kids.push(`${3+i*3} 0 R`);
+  put(new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]));               // %PDF-1.4 + binary marker
+  off[1]=len;put('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  off[2]=len;put(`2 0 obj\n<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${n} >>\nendobj\n`);
+  for(let i=0;i<n;i++){const P=3+i*3,C=P+1,I=P+2,u8=new Uint8Array(await blobs[i].arrayBuffer()),j=cpJpegInfo(u8);
+    const cs=`q 595.28 0 0 841.89 0 0 cm /Im0 Do Q`;
+    off[P]=len;put(`${P} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${I} 0 R >> >> /Contents ${C} 0 R >>\nendobj\n`);
+    off[C]=len;put(`${C} 0 obj\n<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\nendobj\n`);
+    off[I]=len;put(`${I} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${j.w} /Height ${j.h} /ColorSpace /${j.n===1?'DeviceGray':j.n===4?'DeviceCMYK':'DeviceRGB'} /BitsPerComponent 8 /Filter /DCTDecode /Length ${u8.length} >>\nstream\n`);put(u8);put('\nendstream\nendobj\n')}
+  const N=3+n*3,x=len;let xr=`xref\n0 ${N}\n0000000000 65535 f \n`;for(let i=1;i<N;i++)xr+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+  put(xr+`trailer\n<< /Size ${N} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+async function cpExportPdf(){
+  const blobs=await cpRenderAll();if(!blobs)return;const pdf=await cpPdf(blobs);
+  const a=document.createElement('a');a.href=URL.createObjectURL(pdf);a.download=(cpClean($('#cpName').value)||cpFileName())+'.pdf';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  flash('✓ ดาวน์โหลด PDF แล้ว · '+blobs.length+' หน้า');
+}
+async function cpPrint(){
+  const blobs=await cpRenderAll();if(!blobs)return;const box=$('#cpPrintBox');box.innerHTML='';
+  const urls=blobs.map(b=>URL.createObjectURL(b));
+  await Promise.all(urls.map(u=>{const i=new Image();i.src=u;box.appendChild(i);return i.decode().catch(()=>{})}));
+  document.documentElement.classList.add('cp-printing');const old=document.title;document.title=$('#cpName').value.trim()?cpClean($('#cpName').value):cpFileName();
+  const done=()=>{document.documentElement.classList.remove('cp-printing');document.title=old;box.innerHTML='';urls.forEach(u=>URL.revokeObjectURL(u));removeEventListener('afterprint',done)};
+  addEventListener('afterprint',done);window.print();
+}
 </script>
 <script src="firebase-config.js"></script>
 <script type="module">
