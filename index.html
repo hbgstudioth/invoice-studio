@@ -355,7 +355,7 @@
   .sform label .ico{color:var(--purple2);margin-right:6px;width:13px;height:13px}
   .inp{position:relative}
   .sform.locked .grid{pointer-events:none}
-  .sform.locked .grid .btn,.sform.locked .grid .hint2{display:none}
+  .sform.locked .grid .btn{display:none}
   .sform.locked input:not([type=checkbox]),.sform.locked textarea,.sform.locked .dd-btn{background:var(--soft);border-color:transparent;color:var(--ink);-webkit-text-fill-color:var(--ink);opacity:1;resize:none}
   .sform.locked .dd-btn .cv{display:none}
   .sform.locked ::placeholder{color:transparent}
@@ -379,9 +379,16 @@
   .srch .ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--gray)}
   .srch .search{width:100%;padding-left:36px !important}
   .sempty .ico{width:36px;height:36px;color:var(--gray2);display:block;margin:0 auto 10px;stroke-width:1.3}
-  .imgbox{display:flex;align-items:center;gap:10px}
+  .imgbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .sform .grid>*{min-width:0}
   .imgbox .pv{width:140px;height:64px;border:1px dashed var(--gray2);border-radius:10px;display:grid;place-items:center;overflow:hidden;color:var(--gray);font-size:11px;background:#fff}
-  .imgbox .pv img{max-width:100%;max-height:100%}
+  .imgbox .pv img{width:100%;height:100%;object-fit:contain;display:block}
+  .imgbox .pv.sq{width:64px;height:64px;padding:0;border-style:solid;border-color:var(--line)}
+  .sigm{position:fixed;inset:0;z-index:90;background:rgba(18,18,20,.4);display:grid;place-items:center;padding:16px}
+  .sigm .box{background:#fff;border-radius:16px;padding:18px;width:min(560px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .sigm h4{margin:0 0 4px;font-size:16px;font-weight:500}.sigm p{margin:0 0 12px;color:var(--gray);font-size:12px}
+  .sigm canvas{width:100%;height:220px;border:1px dashed var(--gray2);border-radius:12px;touch-action:none;cursor:crosshair;display:block;background:#fff}
+  .sigm .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}.sigm .row .sp{flex:1}
   .sform .acts{display:flex;gap:8px;margin-top:28px;max-width:780px;flex-wrap:wrap}
   .btn.danger{color:#b2233a}
   .btn.danger:hover{border-color:#b2233a}
@@ -2589,10 +2596,9 @@ function renderForm(){
     else if(type==='bank'){const opts=[...BANKS];if(v&&!opts.some(b=>bankKey(b)===bankKey(v)))opts.push(v);
       h+=`<div class="f"><label>${label}</label><select data-k="bankName" class="banksel">${opts.map(b=>`<option value="${esc(b)}" ${bankKey(b)===bankKey(v)?'selected':''}>${esc(b)}</option>`).join('')}<option value="__other">อื่น ๆ (พิมพ์ชื่อเอง)…</option></select>
         <div class="inp bank-other" hidden>${ic('bank')}<input class="bank-other-in" placeholder="พิมพ์ชื่อธนาคาร"></div></div>`}
-    else if(type==='banklogo')h+=`<div class="f"><label>${ic('image')}${label}</label><div class="imgbox"><div class="pv" id="libPv"></div>
-        <button class="btn" id="libUp">${ic('upload')}อัปโหลด / เปลี่ยน</button></div><div class="hint2" id="libHint"></div></div>`;
+    else if(type==='banklogo')h+=`<div class="f"><label>${ic('image')}${label}</label><div class="imgbox"><div class="pv sq" id="libPv"></div></div><div class="hint2" id="libHint"></div></div>`;
     else if(type==='image')h+=`<div class="f"><label>${ic(FIELD_ICON[k])}${label}</label><div class="imgbox"><div class="pv" data-img="${k}">${v?`<img src="${v}">`:'ไม่มีรูป'}</div>
-        <button class="btn" data-up="${k}">${ic('upload')}อัปโหลด</button><button class="btn danger" data-clr="${k}">${ic('trash')}ลบ</button></div></div>`;
+        ${k==='signature'?`<button class="btn" data-draw="${k}">${ic('pen')}เขียนลายเซ็น</button>`:''}<button class="btn" data-up="${k}">${ic('upload')}อัปโหลด</button><button class="btn danger" data-clr="${k}">${ic('trash')}ลบ</button></div></div>`;
     else h+=`<div class="f ${full?'full':''}"><label>${label}</label><div class="inp">${fi}<input ${type==='number'?'type="number" step="0.01"':''} data-k="${k}" value="${esc(v)}"></div></div>`;
   });
   const view=!isNew&&!sEdit;
@@ -2609,13 +2615,13 @@ function renderForm(){
     const curBank=()=>bs.dataset.k?bs.value:oi.value.trim();
     const upd=()=>{const n=curBank(),lg=sDraft.bankLogo||bankLogoFor(n);const pv=$('#libPv');if(!pv)return;
       pv.innerHTML=lg?`<img src="${lg}">`:ic('bank');
-      $('#libHint').textContent=lg?(sDraft.bankLogo?'ใช้รูปเฉพาะของผู้ออกเอกสารนี้':'ดึงจากคลังโลโก้ ใช้ได้ทุกใบที่เลือก'+n):'ยังไม่มีโลโก้ของ'+(n||'ธนาคารนี้')+' อัปโหลดครั้งเดียว ใช้ได้ทุกใบ'};
+      $('#libHint').textContent=lg?(sDraft.bankLogo?'ใช้รูปเฉพาะของผู้ออกเอกสารนี้':'ใช้โลโก้จากคลังโลโก้ให้อัตโนมัติ'):'ยังไม่มีโลโก้ของ'+(n||'ธนาคารนี้')+' เพิ่มได้ที่แท็บ “โลโก้ธนาคาร” ด้านบน'};
     bs.addEventListener('change',()=>{if(bs.value==='__other'){bs.removeAttribute('data-k');oi.dataset.k='bankName';oth.hidden=false;oi.focus()}
       else{bs.dataset.k='bankName';delete oi.dataset.k;oth.hidden=true}sDraft.bankLogo='';upd()});
     oi.addEventListener('input',upd);
-    $('#libUp').onclick=()=>{sImgKey='__lib';$('#sFile').click()};
     upd();sForm_upd=upd;sForm_bank=curBank;
   }
+  $('#sForm').querySelectorAll('[data-draw]').forEach(b=>b.onclick=()=>drawSignature(d=>{const k=b.dataset.draw;sDraft[k]=d;$(`[data-img=${k}]`).innerHTML=`<img src="${d}">`}));
   $('#sForm').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{sImgKey=b.dataset.up;$('#sFile').click()});
   $('#sForm').querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{sDraft[b.dataset.clr]='';$(`[data-img=${b.dataset.clr}]`).innerHTML='ไม่มีรูป'});
   if(view){
@@ -2656,7 +2662,7 @@ $('#sFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)retur
   if(sDraft)readImage(f,500,d=>{sDraft[sImgKey]=d;$(`[data-img=${sImgKey}]`).innerHTML=`<img src="${d}">`})};
 function renderBanks(){
   const lib=load(KEY_LOGOS,{});
-  const names=[...BANKS,...Object.keys(lib).filter(n=>!BANKS.some(b=>bankKey(b)===bankKey(n)))];
+  const names=[...BANKS];[...Object.keys(lib),...db('issuers').map(x=>x.bankName)].forEach(n=>{if(n&&!names.some(b=>bankKey(b)===bankKey(n)))names.push(n)});
   let h=`<div class="shead"><div class="tile">${ic('bank')}</div><div><h3>คลังโลโก้ธนาคาร</h3><div class="desc">อัปโหลดโลโก้ของแต่ละธนาคารครั้งเดียว ระบบจะใส่ให้อัตโนมัติทุกใบที่เลือกธนาคารนั้น</div></div></div><div class="bgrid">`;
   names.forEach((n,i)=>{const own=Object.entries(lib).find(([k,d])=>bankKey(k)===bankKey(n)&&d),lg=bankLogoFor(n);
     const st=own?`<span class="st ok">${ic('check')}มีโลโก้ในคลัง</span>`:lg?`<span class="st ok">${ic('check')}โลโก้ที่คุณส่งมา (ค่าเริ่มต้น)</span>`:`<span class="st">ยังไม่มีโลโก้</span>`;
@@ -2945,6 +2951,32 @@ function renderList(){
 }
 $('#fMonth').onchange=$('#fCus').onchange=renderList;
 window.DD=window.DD||[];
+/* Draw a signature with mouse, pen or finger. Returns a cropped transparent PNG. */
+function drawSignature(cb){
+  const m=document.createElement('div');m.className='sigm';
+  m.innerHTML=`<div class="box"><h4>เขียนลายเซ็น</h4><p>ใช้เมาส์ ปากกา หรือนิ้ว เขียนในกรอบด้านล่าง</p><canvas></canvas>
+    <div class="row"><button class="btn" data-a="clr">${ic('rotate')}ล้าง</button><span class="sp"></span><button class="btn" data-a="x">ยกเลิก</button><button class="btn pri" data-a="ok">${ic('check')}ใช้ลายเซ็นนี้</button></div></div>`;
+  document.body.appendChild(m);
+  const cv=m.querySelector('canvas'),r=cv.getBoundingClientRect(),D=2;cv.width=r.width*D;cv.height=r.height*D;
+  const g=cv.getContext('2d');g.scale(D,D);g.lineCap=g.lineJoin='round';g.strokeStyle='#111';
+  let last=null,inked=false;
+  const pt=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top,p:e.pressure||.5}};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);last=pt(e);g.beginPath();g.arc(last.x,last.y,1.2,0,7);g.fillStyle='#111';g.fill();inked=true};
+  cv.onpointermove=e=>{if(!last)return;const q=pt(e);g.lineWidth=e.pointerType==='pen'?1.2+q.p*2.6:2.4;g.beginPath();g.moveTo(last.x,last.y);g.lineTo(q.x,q.y);g.stroke();last=q};
+  cv.onpointerup=cv.onpointercancel=()=>{last=null};
+  const close=()=>{m.remove();document.removeEventListener('keydown',esc_)};
+  const esc_=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};document.addEventListener('keydown',esc_,true);
+  m.onclick=e=>{if(e.target===m)close()};
+  m.querySelector('[data-a=clr]').onclick=()=>{g.clearRect(0,0,cv.width,cv.height);inked=false};
+  m.querySelector('[data-a=x]').onclick=close;
+  m.querySelector('[data-a=ok]').onclick=()=>{if(!inked){flash('ยังไม่ได้เขียนลายเซ็น');return}
+    const W=cv.width,H=cv.height,px=cv.getContext('2d').getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(px[(y*W+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    if(x1<0){flash('ยังไม่ได้เขียนลายเซ็น');return}
+    const pad=8;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(W-1,x1+pad);y1=Math.min(H-1,y1+pad);
+    const w=x1-x0+1,h=y1-y0+1,s=Math.min(1,500/w),o=document.createElement('canvas');o.width=Math.round(w*s);o.height=Math.round(h*s);
+    o.getContext('2d').drawImage(cv,x0,y0,w,h,0,0,o.width,o.height);close();cb(o.toDataURL('image/png'))};
+}
 function readImage(file,maxW,cb){
   const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{
     const s=Math.min(1,maxW/img.width),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;
