@@ -3545,9 +3545,24 @@ function cpSet(k,v){cp[k]=v;cpSave();cpSync();cpPreviewSoon()}
   const drop=$('#cpDrop');
   $('#cpFile').onchange=e=>{cpAddFiles(e.target.files);e.target.value=''};
   $('#cpCam').onclick=()=>$('#cpCamFile').click();$('#cpCamFile').onchange=e=>{cpAddFiles(e.target.files);e.target.value=''};
-  [drop,$('#cpView')].forEach(z=>{z.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
-    z.addEventListener('dragleave',()=>drop.classList.remove('over'));
-    z.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');cpAddFiles(e.dataTransfer.files)})});
+  // Drop anywhere on the copy tool. Accept real files, and images dragged from a web page or photo app (URL / HTML).
+  const cpDropped=async dt=>{
+    let files=[...(dt.files||[])];
+    if(!files.length)files=[...(dt.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);
+    if(!files.length){
+      const html=dt.getData('text/html')||'',m=html.match(/<img[^>]+src=["']([^"']+)/i);
+      const url=(m&&m[1])||(dt.getData('text/uri-list')||'').split('\n').find(l=>l&&!l.startsWith('#'))||dt.getData('text/plain');
+      if(url&&/^(https?:|data:image|blob:)/i.test(url.trim()))
+        try{const r=await fetch(url.trim());const bl=await r.blob();if(/^image\//.test(bl.type))files=[new File([bl],'image.'+(bl.type.split('/')[1]||'png'),{type:bl.type})]}catch(e){console.error(e)}
+    }
+    if(!files.length){flash('อ่านรูปที่ลากมาไม่ได้ ลองบันทึกรูปลงเครื่องก่อน แล้วลากไฟล์มาวาง หรือคลิกเพื่อเลือกไฟล์');return}
+    cpAddFiles(files);
+  };
+  let dragN=0;
+  document.addEventListener('dragenter',e=>{if(!cpOpen)return;e.preventDefault();dragN++;drop.classList.add('over')});
+  document.addEventListener('dragover',e=>{if(!cpOpen)return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
+  document.addEventListener('dragleave',()=>{if(!cpOpen)return;if(--dragN<=0){dragN=0;drop.classList.remove('over')}});
+  document.addEventListener('drop',e=>{if(!cpOpen)return;e.preventDefault();dragN=0;drop.classList.remove('over');cpDropped(e.dataTransfer)});
   $('#cpType').onchange=e=>{const p=cpPage();cp.type=e.target.value;cpSave();if(p){p.type=cp.type;p.cache=null}cpRender()};
   const sz=()=>{const t=cpPage()?.type||cp.type;cp[t]={w:Math.max(10,+$('#cpW').value||0),h:Math.max(10,+$('#cpH').value||0)};cpSave();cpSync();cpPreviewSoon()};
   $('#cpW').onchange=$('#cpH').onchange=sz;
