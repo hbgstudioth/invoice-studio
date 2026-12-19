@@ -199,7 +199,25 @@
   .docmeta .v .ed{font-weight:500}
   .datewrap{position:relative;cursor:pointer;border-radius:4px;padding:1px 4px;margin:0 -4px}
   .datewrap:hover{background:var(--soft)}
-  .datewrap input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+  .datewrap input{position:absolute;inset:0;opacity:0;width:100%;pointer-events:none}
+  .datewrap.on{background:var(--psoft)}
+  .cal{width:292px;padding:12px}
+  .cal-h{display:flex;align-items:center;gap:6px;margin:0 2px 8px}
+  .cal-h b{flex:1;font-weight:500;font-size:14px;color:var(--ink)}
+  .cal-h button,.cal-d button,.cal-f button{border:0;background:none;cursor:pointer;font:inherit;color:var(--ink2)}
+  .cal-h button{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--purple)}
+  .cal-h button:hover{background:var(--psoft)}
+  .cal-h .ico{width:15px;height:15px}
+  .cal-w,.cal-d{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+  .cal-w span{font-size:11px;color:var(--gray);padding:4px 0}
+  .cal-d button{height:36px;border-radius:10px;font-size:13px;transition:background .12s}
+  .cal-d button:hover{background:var(--psoft);color:var(--purple)}
+  .cal-d button.o{color:var(--gray2)}
+  .cal-d button.t{box-shadow:inset 0 0 0 1px var(--purple2);color:var(--purple)}
+  .cal-d button.s{background:var(--purple);color:#fff;font-weight:500;box-shadow:0 4px 12px rgba(90,40,160,.3)}
+  .cal-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .cal-f button{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;background:#fff}
+  .cal-f button:hover{border-color:var(--purple);color:var(--purple);background:var(--psoft)}
 
   /* bill to */
   .billto{margin-top:6mm;display:grid;grid-template-columns:1fr 54mm;border-radius:3mm;overflow:hidden;border:1px solid var(--line)}
@@ -2783,7 +2801,37 @@ document.querySelectorAll('[data-f]').forEach(el=>{
     if(el.tagName==='TEXTAREA')autosize(el);shows();calc();dirty();fit()};
   el.addEventListener(el.type==='checkbox'?'change':'input',h);
 });
-document.querySelectorAll('.datewrap input').forEach(i=>i.addEventListener('click',()=>{try{i.showPicker()}catch{}}));
+document.querySelectorAll('.datewrap').forEach(w=>w.addEventListener('click',e=>{e.stopPropagation();openCal(w,w.querySelector('input'))}));
+/* Date picker in the app's own style: Thai month names, Buddhist-era year, quick due-date chips. */
+let calEl=null;
+function closeCal(){if(!calEl)return;const c=calEl;calEl=null;c.w.classList.remove('on');c.classList.add('out');setTimeout(()=>c.remove(),140);
+  document.removeEventListener('pointerdown',calOut,true);document.removeEventListener('keydown',calKey,true)}
+const calOut=e=>{if(calEl&&!calEl.contains(e.target)&&!calEl.w.contains(e.target))closeCal()};
+const calKey=e=>{if(e.key==='Escape'){e.stopPropagation();closeCal()}};
+function openCal(w,inp){
+  if(calEl){const same=calEl.w===w;closeCal();if(same)return}
+  const MO=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const sel=inp.value||todayISO();let y=+sel.slice(0,4),m=+sel.slice(5,7)-1;
+  const c=document.createElement('div');c.className='dd-pop cal';c.w=w;calEl=c;w.classList.add('on');document.body.appendChild(c);
+  const pick=v=>{inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));closeCal()};
+  const draw=()=>{
+    const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay()),t=todayISO();
+    let h=`<div class="cal-h"><b>${MO[m]} ${y+543}</b><button data-n="-1" title="เดือนก่อน">${ic('chevron')}</button><button data-n="1" title="เดือนถัดไป">${ic('chevron')}</button></div>
+      <div class="cal-w">${['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>`<span>${d}</span>`).join('')}</div><div class="cal-d">`;
+    for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const v=iso(d);
+      h+=`<button data-v="${v}" class="${d.getMonth()!==m?'o':''} ${v===t?'t':''} ${v===inp.value?'s':''}">${d.getDate()}</button>`}
+    h+=`</div><div class="cal-f"><button data-v="${t}">วันนี้</button>`;
+    if(inp.dataset.f==='due'&&cur.date)[7,15,30].forEach(n=>h+=`<button data-v="${addDays(cur.date,n)}">+${n} วัน</button>`);
+    c.innerHTML=h+'</div>';
+    const [pv,nx]=c.querySelectorAll('.cal-h button');pv.querySelector('.ico').style.transform='rotate(90deg)';nx.querySelector('.ico').style.transform='rotate(-90deg)';
+    c.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{m+=+b.dataset.n;if(m<0){m=11;y--}if(m>11){m=0;y++}draw()});
+    c.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>pick(b.dataset.v));
+  };
+  draw();
+  const r=w.getBoundingClientRect(),cw=c.offsetWidth,ch=c.offsetHeight,up=r.bottom+ch+8>innerHeight&&r.top>ch+8;
+  c.style.left=Math.max(8,Math.min(innerWidth-cw-8,r.left))+'px';c.style.top=(up?r.top-ch-6:r.bottom+6)+'px';if(up)c.classList.add('up');
+  document.addEventListener('pointerdown',calOut,true);document.addEventListener('keydown',calKey,true);
+}
 let dt,at;function dirty(){clearTimeout(dt);dt=setTimeout(()=>store(KEY_DRAFT,cur),400);clearTimeout(at);at=setTimeout(autoSave,900);setAuto('busy','กำลังบันทึก…')}
 function setAuto(st,t){const a=$('#autoInfo');a.classList.toggle('warn',st==='warn');a.querySelector('.dot').className='dot '+(st==='ok'?'on':st==='busy'?'busy':'off');a.lastElementChild.textContent=t}
 const meaningful=c=>(c.customer?.name||'').trim()&&c.items.some(it=>(it.desc||'').trim()||+it.price);
