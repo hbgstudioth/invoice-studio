@@ -3326,10 +3326,22 @@ window.addEventListener('pagehide',()=>{cpPages=[]});
 let cpHeicLib=null;
 const cpLoadHeic=()=>cpHeicLib??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/heic2any.min.js';s.onload=()=>ok(window.heic2any);s.onerror=()=>{cpHeicLib=null;no(new Error('heic2any'))};document.head.appendChild(s)});
 const cpIsHeic=f=>/hei[cf]/i.test(f.type)||/\.hei[cf]$/i.test(f.name);
+/* Read the bytes first: catches files that can't be read (e.g. still in iCloud) and files whose name lies about the type. */
+const cpSniff=b=>{const u=new Uint8Array(b,0,Math.min(16,b.byteLength)),t=String.fromCharCode(...u);
+  if(u[0]===0x89&&t.slice(1,4)==='PNG')return'image/png';if(u[0]===0xFF&&u[1]===0xD8)return'image/jpeg';
+  if(t.slice(0,4)==='RIFF'&&t.slice(8,12)==='WEBP')return'image/webp';if(t.slice(0,3)==='GIF')return'image/gif';
+  if(t.slice(4,8)==='ftyp'){const br=t.slice(8,12);return /avif|avis/.test(br)?'image/avif':'image/heic'}
+  if(t.slice(0,2)==='BM')return'image/bmp';if(/^\s*<(\?xml|svg)/.test(t))return'image/svg+xml';return''};
 async function cpDecode(f){
-  try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch{}
-  try{return await cpImgFallback(f)}catch{}
-  if(!cpIsHeic(f))throw new Error('decode');
+  let buf;try{buf=await f.arrayBuffer()}catch(e){throw {msg:'อ่านไฟล์ไม่ได้ ถ้าไฟล์อยู่บน iCloud ให้เปิดไฟล์ในเครื่องก่อน แล้วลากใหม่'}}
+  if(!buf.byteLength)throw {msg:'ไฟล์ว่าง ถ้าไฟล์อยู่บน iCloud ให้ดาวน์โหลดลงเครื่องก่อน'};
+  const sn=cpSniff(buf),type=sn||f.type,blob=new Blob([buf],{type});
+  if(type!=='image/heic'){
+    try{return await createImageBitmap(blob,{imageOrientation:'from-image'})}catch{}
+    try{return await cpImgFallback(blob)}catch{}
+  }
+  if(type!=='image/heic'&&!cpIsHeic(f))throw {msg:sn?'เบราว์เซอร์นี้เปิดไฟล์ชนิดนี้ไม่ได้ ('+sn.split('/')[1]+')':'ข้างในไม่ใช่ไฟล์รูป หรือไฟล์เสีย'};
+  f=blob;
   flash('กำลังแปลงไฟล์ HEIC…');
   const h=await cpLoadHeic();let out=await h({blob:f,toType:'image/jpeg',quality:.92});if(Array.isArray(out))out=out[0];
   return await createImageBitmap(out);
@@ -3345,7 +3357,7 @@ async function cpAddFiles(files){
       rc.width=Math.round(bmp.width*s);rc.height=Math.round(bmp.height*s);
       const g=rc.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(bmp,0,0,rc.width,rc.height);bmp.close&&bmp.close();
       cpPages.push({rc,gray:null,q:cpInset(),type:cp.type,stamps:null,seed:Math.random()*1e9|0,cache:null});
-    }catch(e){console.error(e);bad.push(f.name||'รูป')}
+    }catch(e){console.error(e);bad.push((f.name||'รูป')+(e&&e.msg?' · '+e.msg:''))}
   }
   if(cpPages.length===before){flash('เปิดรูปไม่สำเร็จ: '+bad.join(', '));return}
   if(bad.length)setTimeout(()=>flash('เปิดไม่ได้ '+bad.length+' ไฟล์: '+bad.join(', ')),1600);
