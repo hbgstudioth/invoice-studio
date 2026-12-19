@@ -997,6 +997,7 @@ const bankKey=n=>String(n||'').replace(/^ธนาคาร/,'').replace(/\s+/g,
 const isSCB=n=>/ไทยพาณิชย์|scb/i.test(n||'');
 function bankLogoFor(name){if(!name)return '';const lib=load(KEY_LOGOS,{}),k=bankKey(name);
   for(const [n,d] of Object.entries(lib))if(bankKey(n)===k&&d)return d;
+  for(const [n,d] of Object.entries(window.BANK_LOGOS||{}))if(bankKey(n)===k)return d;
   return isSCB(name)?(typeof SCB_LOGO!=='undefined'?SCB_LOGO:''):''}
 const KEY_CUS='invoiceApp.customers.v1', KEY_ISS='invoiceApp.issuers.v1', KEY_SRV='invoiceApp.services.v1';
 const $=s=>document.querySelector(s);
@@ -3135,6 +3136,7 @@ if(document.fonts)document.fonts.ready.then(()=>{document.querySelectorAll('text
 })();
 </script>
 <script src="assets/thai-address.js" defer></script>
+<script src="assets/bank-logos.js"></script>
 <script type="text/x-later">
 /* ================= สำเนาถูกต้อง : certified copy tool =================
    Images never leave this device: no upload, no localStorage, cleared when leaving the page.
