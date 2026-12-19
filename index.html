@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice / Receipt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#121214; --ink2:#3b3b42; --gray:#8b8b95; --gray2:#b9b9c2; --line:#e7e7ec; --soft:#f6f6f9;
+    --char:#4a4853;--char2:#5d5b66;--purple:#5b2d90; --purple2:#7a4cc0; --psoft:#f3eefb;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#fff;color:var(--ink);font-family:'Prompt','Sarabun','Leelawadee UI','Thonburi',sans-serif;font-weight:300;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  input,textarea,button{font:inherit;color:inherit}
+
+  /* ================= Icons ================= */
+  .ico{width:1em;height:1em;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em}
+  .kv>span .ico,.docmeta .k .ico{color:var(--purple2);margin-right:1.4mm;width:9px;height:9px;vertical-align:-1px;opacity:.85}
+  .lbl .ico{width:10px;height:10px;color:var(--purple);margin-right:1.2mm;vertical-align:-1px}
+
+  /* ================= Sidebar ================= */
+  :root{--sw:244px}
+  body.collapsed{--sw:72px}
+  .side{position:fixed;left:0;top:0;bottom:0;width:var(--sw);background:#fbfbfd;border-right:1px solid var(--line);z-index:45;
+        display:flex;flex-direction:column;padding:16px 12px;transition:width .22s ease;overflow:hidden}
+  .side .top{display:flex;align-items:center;gap:10px;padding:2px 6px 18px;min-height:44px}
+  .side .logo{width:34px;height:34px;border-radius:10px;background:var(--char);color:#fff;display:grid;place-items:center;flex:none;position:relative}
+  .side .logo .ico{width:17px;height:17px}
+  .side .logo::after{content:"";position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border-radius:50%;background:var(--purple);border:2px solid #fbfbfd}
+  .side .bname{font-weight:500;font-size:15px;white-space:nowrap;letter-spacing:.3px}
+  .side .bname small{display:block;font-size:11px;color:var(--gray);font-weight:300;letter-spacing:0}
+  .side .tog{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:9px;width:30px;height:30px;display:grid;place-items:center;cursor:pointer;color:var(--ink2);flex:none}
+  .side .tog:hover{border-color:var(--purple);color:var(--purple)}
+  .side .tog .ico{width:16px;height:16px;transition:transform .2s}
+  body.collapsed .side .top{flex-direction:column;padding-bottom:12px}
+  body.collapsed .side .tog{margin:6px 0 0}
+  body.collapsed .side .tog .ico{transform:scaleX(-1)}
+  .side .grp{font-size:10.5px;letter-spacing:1.3px;color:var(--gray2);padding:14px 10px 6px;white-space:nowrap;text-transform:uppercase}
+  body.collapsed .side .grp{visibility:hidden;height:14px;padding:6px 0}
+  .nav{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;border-radius:10px;padding:10px 12px;cursor:pointer;font-size:13.5px;color:var(--ink2);text-align:left;white-space:nowrap;transition:background .15s,color .15s}
+  .nav .ico{width:18px;height:18px}
+  .nav:hover{background:var(--psoft);color:var(--purple)}
+  .nav.on{background:#fff;color:var(--purple);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.05),0 0 0 1px var(--line)}
+  .nav.pri{background:var(--purple);color:#fff;margin-top:4px}
+  .nav.pri:hover{background:#4a2378;color:#fff}
+  .nav.dk{background:var(--char);color:#fff;margin-top:6px}
+  .nav.dk:hover{background:var(--ink);color:#fff}
+  .nav kbd{margin-left:auto;font:inherit;font-size:10.5px;color:inherit;opacity:.6}
+  body.collapsed .nav{justify-content:center;padding:10px 0}
+  body.collapsed .nav span,body.collapsed .nav kbd,body.collapsed .side .bname,body.collapsed .side .foot2{display:none}
+  .side .sp2{flex:1}
+  .side .foot2{font-size:11.5px;color:var(--gray);padding:8px 10px;line-height:1.6;min-height:40px}
+  .side .foot2 #status{display:block;color:var(--purple);margin:0}
+  .side .foot2 #fitInfo{display:block;margin:0}
+  .main{margin-left:var(--sw);transition:margin-left .22s ease}
+
+  /* ================= App chrome ================= */
+  .bar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+       display:flex;align-items:center;gap:6px;padding:10px 24px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:500;letter-spacing:.5px;margin-right:18px;font-size:15px}
+  .brand i{width:10px;height:10px;border-radius:50%;background:var(--purple);box-shadow:0 0 0 4px var(--psoft)}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:400;cursor:pointer;transition:.15s;white-space:nowrap}
+  .btn:hover{border-color:var(--ink);}
+  .btn.pri{background:var(--purple);border-color:var(--purple);color:#fff}
+  .btn.pri:hover{background:var(--ink);border-color:var(--ink)}
+  .btn.dark{background:var(--char);border-color:var(--char);color:#fff}
+  .btn.dark:hover{background:var(--ink)}
+  .grow{flex:1}
+  #status{font-size:12px;color:var(--purple);margin-right:8px}
+  #fitInfo{font-size:11px;color:var(--gray);margin-right:8px}
+
+  .stage{padding:32px 16px 64px;display:flex;justify-content:center;overflow-x:auto}
+  .hint{text-align:center;color:var(--gray);font-size:12px;margin-top:-16px;padding-bottom:16px}
+
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:94vw;background:#fff;z-index:60;box-shadow:-20px 0 60px rgba(20,10,40,.12);
+          transform:translateX(105%);transition:transform .25s ease;display:flex;flex-direction:column}
+  .drawer:not(.open){box-shadow:none}
+  .drawer.open{transform:none}
+  body.measuring .no-print{display:none !important}
+  body.measuring #noteLi.blank{display:none}
+  .drawer header{padding:22px 24px 14px;display:flex;align-items:center;justify-content:space-between}
+  .drawer h3{margin:0;font-weight:500;font-size:18px}
+  .drawer .search{width:100%;padding:10px 14px 10px 36px;border:1px solid var(--line);border-radius:10px;outline:none;font-size:13px}
+  .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 24px 12px}
+  .filters .srch{grid-column:1/-1}
+  .fsel{position:relative}
+  .fsel .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--purple);pointer-events:none}
+  .fsel select{width:100%;appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:10px;padding:9px 28px 9px 34px;font-size:13px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b8b95' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center/9px;cursor:pointer;outline:none;font-weight:300}
+  .fsel select:focus{border-color:var(--purple)}
+  .stat{margin:0 24px 10px;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:12.5px}
+  .stat .row1{display:flex;justify-content:space-between;align-items:baseline}
+  .stat .row1 b{font-size:17px;font-weight:500;color:var(--purple)}
+  .stat .row1 span{color:var(--ink2)}
+  .stat table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}
+  .stat td{padding:4px 0;border-top:1px solid var(--line);color:var(--ink2)}
+  .stat td.c{text-align:center;color:var(--gray);width:52px}
+  .stat td.r{text-align:right;font-weight:500;color:var(--ink);width:96px}
+  .stat td.nm{cursor:pointer}.stat td.nm:hover{color:var(--purple)}
+  .mhead{display:flex;justify-content:space-between;align-items:center;padding:14px 12px 6px;font-size:12px;color:var(--gray);position:sticky;top:0;background:#fff;z-index:1}
+  .mhead b{color:var(--ink);font-weight:500;font-size:13px}
+  .drawer .search:focus{border-color:var(--purple)}
+  .drawer .list{overflow:auto;padding:0 12px 24px}
+  .card{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px;border-radius:12px;cursor:pointer;border:1px solid transparent}
+  .card:hover{background:var(--soft);border-color:var(--line)}
+  .card .no{font-weight:500;font-size:13px;color:var(--purple)}
+  .card .amt{font-weight:500;text-align:right}
+  .card .cus{font-size:13px;color:var(--ink2)}
+  .card .dt{font-size:12px;color:var(--gray);text-align:right}
+  .card .x{grid-column:2;justify-self:end;font-size:11px;color:#b23;background:none;border:0;cursor:pointer;padding:2px 0}
+  .empty{color:var(--gray);text-align:center;padding:40px 0;font-size:13px}
+  .scrim{position:fixed;inset:0;background:rgba(18,18,20,.25);z-index:55;opacity:0;pointer-events:none;transition:.2s}
+  .scrim.open{opacity:1;pointer-events:auto}
+
+  /* ================= A4 sheet ================= */
+  .sheet{width:210mm;min-height:297mm;background:#fff;position:relative;overflow:hidden;flex:none;
+         box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 50px rgba(40,20,80,.10);border:1px solid #f0f0f3}
+  .inner{min-height:297mm;display:flex;flex-direction:column;padding:15mm 15mm 0;position:relative}
+  .inner::before{content:"";position:absolute;left:0;top:0;right:0;height:3.2mm;background:linear-gradient(90deg,var(--char) 0 72%,var(--purple) 72%)}
+
+  /* editable controls */
+  .ed{border:0;background:transparent;outline:none;padding:1px 4px;margin:0 -4px;border-radius:4px;width:calc(100% + 8px);transition:background .15s;resize:none;overflow:hidden;line-height:1.5;display:block}
+  .ed:hover{background:var(--soft)}
+  .ed:focus{background:var(--psoft)}
+  .ed::placeholder{color:var(--gray2)}
+  .lbl{font-size:7.5pt;letter-spacing:.2px;text-transform:uppercase;color:var(--gray);font-weight:400}
+  .lbl b{color:var(--purple);font-weight:500}
+  .lbl .en{letter-spacing:1.6px;font-size:7pt}
+  table.it .lt{display:block;padding:1px 0;line-height:1.5}
+  .sig .nm{min-height:6.2mm}
+
+  /* header */
+  .top{display:grid;grid-template-columns:1fr auto;gap:10mm;align-items:start;margin-top:2mm}
+  .issuer .mark{display:flex;align-items:center;gap:10px;margin-bottom:3mm}
+  .issuer .mark span{width:9mm;height:9mm;border-radius:2.2mm;background:var(--char);display:grid;place-items:center;color:#fff;font-weight:500;font-size:13pt;position:relative}
+  .issuer .mark span::after{content:"";position:absolute;right:-1.2mm;bottom:-1.2mm;width:3mm;height:3mm;border-radius:50%;background:var(--purple);border:2px solid #fff}
+  .issuer .name{font-size:15pt;font-weight:500;letter-spacing:.2px}
+  .issuer .meta{font-size:8.5pt;color:var(--ink2);line-height:1.55}
+  .issuer .meta .kv{display:grid;grid-template-columns:25mm 1fr;align-items:baseline}
+  .issuer .meta .kv>span{color:var(--gray);font-size:7.5pt}
+
+  .title{text-align:right;min-width:72mm}
+  .title h1{margin:0;font-weight:200;font-size:25pt;letter-spacing:3px;line-height:1.1;color:var(--ink)}
+  .title h1 em{font-style:normal;color:var(--purple);font-weight:300}
+  .title .th{font-size:10pt;color:var(--ink2);margin-top:1mm;letter-spacing:.5px}
+  .docmeta{margin-top:4mm;display:grid;grid-template-columns:auto 34mm;gap:.6mm 5mm;font-size:9pt;justify-content:end;text-align:left}
+  .docmeta .k{color:var(--gray);font-size:8pt;align-self:center;text-align:right}
+  .docmeta .v{font-weight:500}
+  .docmeta .v .ed{font-weight:500}
+  .datewrap{position:relative;cursor:pointer;border-radius:4px;padding:1px 4px;margin:0 -4px}
+  .datewrap:hover{background:var(--soft)}
+  .datewrap input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+
+  /* bill to */
+  .billto{margin-top:6mm;display:grid;grid-template-columns:1fr 54mm;border-radius:3mm;overflow:hidden;border:1px solid var(--line)}
+  .billto .who{padding:3.6mm 5mm 3.8mm 6mm;position:relative}
+  .billto .who::before{content:"";position:absolute;left:0;top:3.6mm;bottom:3.8mm;width:1mm;background:var(--purple);border-radius:0 2px 2px 0}
+  .billto .cname{font-size:12pt;font-weight:500;margin:1.2mm 0 0;line-height:1.35}
+  .billto .addr{font-size:8.5pt;color:var(--ink2);line-height:1.45}
+  .billto .grid{display:grid;grid-template-columns:1fr 1.2fr;gap:.4mm 6mm;margin-top:2mm;padding-top:2mm;border-top:1px dashed var(--line);font-size:8.5pt}
+  .billto .grid .kv{display:grid;grid-template-columns:22mm 1fr;align-items:baseline}
+  .billto .grid .kv>span{color:var(--gray);font-size:7.5pt}
+  .billto .due{background:var(--soft);border-left:1px solid var(--line);padding:3.6mm 5mm;display:flex;flex-direction:column;justify-content:center;gap:2.5mm}
+  .billto .due .big{font-size:12.5pt;font-weight:500;line-height:1.25;margin-top:1mm;color:var(--ink)}
+  .billto .due .when{font-size:8.5pt;border-top:1px solid var(--line);padding-top:2mm;display:grid;gap:.6mm}
+  .billto .due .when>div{display:flex;justify-content:space-between;gap:3mm}
+  .billto .due .when span{color:var(--gray);font-size:7.5pt}
+  .billto .due .when b{font-weight:500;color:var(--ink2)}
+
+  /* items */
+  .items{flex:1;margin-top:7mm;display:flex;flex-direction:column;min-height:40mm}
+  table.it{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5pt}
+  table.it th{font-size:7.5pt;letter-spacing:1.4px;text-transform:uppercase;color:var(--gray);font-weight:400;text-align:left;padding:0 2mm 2.5mm;border-bottom:1.4px solid var(--ink)}
+  table.it th .t{display:block;color:var(--ink);letter-spacing:.3px;text-transform:none;font-size:8.5pt;font-weight:500;margin-bottom:.5mm}
+  table.it td{padding:3mm 2mm;border-bottom:1px solid var(--line);vertical-align:top}
+  table.it .n{width:11mm;color:var(--gray);font-variant-numeric:tabular-nums}
+  table.it .q{width:18mm;text-align:center}
+  table.it .p{width:28mm;text-align:right}
+  table.it .s{width:30mm;text-align:right;font-weight:500;position:relative}
+  table.it td .ed{text-align:inherit}
+  table.it td.q .ed,table.it td.p .ed{font-variant-numeric:tabular-nums}
+  table.it input[type=number]::-webkit-inner-spin-button{display:none}
+  table.it input[type=number]{-moz-appearance:textfield}
+  .del{position:absolute;right:-7mm;top:3mm;width:5mm;height:5mm;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--gray);cursor:pointer;font-size:10px;line-height:1;padding:0;opacity:0;transition:.15s}
+  tr:hover .del{opacity:1}
+  .del:hover{color:#b23;border-color:#b23}
+  .addrow{margin-top:2.5mm;align-self:flex-start;border:1px dashed var(--gray2);background:#fff;border-radius:999px;padding:4px 14px;font-size:8.5pt;color:var(--purple);cursor:pointer}
+  .addrow:hover{border-color:var(--purple);background:var(--psoft)}
+
+  /* summary */
+  .sum{display:grid;grid-template-columns:1fr 74mm;gap:10mm;margin-top:5mm;align-items:start}
+  .words{font-size:8.5pt}
+  .words .w{margin-top:1.5mm;font-size:10pt;font-weight:400;color:var(--ink);background:var(--soft);border-radius:2mm;padding:3mm 4mm;border-left:1mm solid var(--purple)}
+  .terms{margin-top:4.5mm;font-size:8.5pt;color:var(--ink2)}
+  .terms ul{margin:1.5mm 0 0;padding-left:4mm}
+  .terms li{margin:.6mm 0}
+  .terms li::marker{color:var(--purple)}
+  .terms .note{margin:1mm 0 0 4mm;max-width:100%}
+  .terms .note textarea{white-space:pre-wrap}
+  .totals{font-size:9.5pt}
+  .totals .r{display:flex;justify-content:space-between;align-items:center;padding:1.6mm 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .totals .r>span:first-child{color:var(--ink2)}
+  .totals .r .v{font-weight:500;min-width:26mm;text-align:right}
+  .totals .r input.ed{width:26mm;margin:0;text-align:right;font-weight:500}
+  .switch{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .switch input{display:none}
+  .switch i{width:24px;height:14px;border-radius:999px;background:var(--line);position:relative;transition:.15s}
+  .switch i::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .switch input:checked+i{background:var(--purple)}
+  .switch input:checked+i::after{left:12px}
+  .grand{margin-top:3mm;background:linear-gradient(160deg,var(--char2),var(--char));color:#fff;border-radius:2.5mm;padding:4mm 5mm;display:flex;justify-content:space-between;align-items:center;position:relative;overflow:hidden}
+  .grand::after{content:"";position:absolute;right:0;top:0;bottom:0;width:1.6mm;background:var(--purple)}
+  .grand .lbl{color:#d0ced8}
+  .grand .lbl .ico{color:#cdb9f0}
+  .grand .th{font-size:9.5pt;font-weight:400}
+  .grand .amt{font-size:16pt;font-weight:500;font-variant-numeric:tabular-nums;padding-right:2mm}
+  .grand .amt small{font-size:8pt;font-weight:300;color:#c9b8ec;margin-left:1mm}
+
+  /* bottom */
+  .bottom{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:7mm;margin-top:7mm;padding-top:5mm;border-top:1px solid var(--line);align-items:start}
+  .pay .row{display:flex;align-items:center;gap:3.5mm;margin-top:2mm}
+  .bank-logo{width:11mm;height:11mm;border-radius:2.5mm;background:var(--psoft);box-shadow:0 0 0 1px rgba(0,0,0,.04);display:grid;place-items:center;flex:none;overflow:hidden;cursor:pointer}
+  .bank-logo svg{width:6mm;height:6mm;fill:var(--purple)}
+  .bank-logo img{width:100%;height:100%;object-fit:cover}
+  .pay .bk{font-size:8.5pt;line-height:1.45;flex:1;min-width:0}
+  .pay .bk .ed{font-size:8.5pt}
+  .pay .bk .acc{font-size:11pt;font-weight:500;letter-spacing:.6px}
+  .sig{text-align:center;font-size:8.5pt}
+  .sig .line{height:16mm;border-bottom:1px solid var(--ink2);position:relative;margin-bottom:1.8mm}
+  .sig .line img{position:absolute;left:50%;bottom:1mm;transform:translateX(-50%);max-height:15mm;max-width:90%}
+  .sig .nm .ed{text-align:center;font-weight:400}
+  .sig .role{color:var(--gray);font-size:7.5pt;letter-spacing:.3px;margin-top:.5mm}
+  .sig .d{margin-top:1.5mm;color:var(--ink2);font-size:8pt;min-height:4mm}
+  .sig .tools{margin-top:2mm;display:flex;gap:4px;justify-content:center}
+  .sig .tools button{font-size:7.5pt;border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 9px;cursor:pointer;color:var(--ink2)}
+  .sig .tools button:hover{border-color:var(--purple);color:var(--purple)}
+
+  .foot{margin:7mm -15mm 0;padding:3.5mm 15mm;display:flex;justify-content:space-between;align-items:center;font-size:7.5pt;color:var(--gray);border-top:1px solid var(--line);letter-spacing:.4px}
+  .foot b{color:var(--purple);font-weight:500}
+
+  /* pickers on the invoice (screen only) */
+  .pick{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235b2d90' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 9px center/9px;
+        border-radius:999px;padding:4px 24px 4px 11px;font-size:11px;color:var(--purple);cursor:pointer;max-width:52mm;font-weight:400;outline:none}
+  .pick:hover,.pick:focus{border-color:var(--purple);background-color:var(--psoft)}
+  .mini{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:11px;cursor:pointer;color:var(--ink2);white-space:nowrap}
+  .mini:hover{border-color:var(--ink)}
+  .issuer .mark{justify-content:flex-start}
+  .issuer .mark .pick{margin-left:3mm}
+  .who .picks{position:absolute;top:2.6mm;right:4mm;display:flex;gap:4px}
+  .who .picks .pick,.who .picks .mini{font-size:10.5px;padding-top:3px;padding-bottom:3px}
+  .who .picks .pick{max-width:42mm}
+  .itemtools{display:flex;gap:6px;margin-top:2.5mm;align-items:center}
+  .itemtools .addrow{margin-top:0}
+
+  /* settings screen */
+  .settings{position:fixed;top:0;right:0;bottom:0;left:var(--sw);transition:left .22s ease;background:#fff;z-index:40;display:none;flex-direction:column}
+  .settings.open{display:flex}
+  .settings .sh{display:flex;align-items:center;gap:20px;padding:14px 28px;border-bottom:1px solid var(--line)}
+  .settings h2{margin:0;font-weight:500;font-size:19px;display:flex;align-items:center;gap:10px}
+  .settings h2 i{width:10px;height:10px;border-radius:50%;background:var(--purple);box-shadow:0 0 0 4px var(--psoft)}
+  .tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:999px}
+  .tabs button{border:0;background:transparent;padding:7px 18px;border-radius:999px;cursor:pointer;font-size:13px;color:var(--ink2)}
+  .tabs button.on{background:#fff;color:var(--purple);box-shadow:0 1px 3px rgba(0,0,0,.08);font-weight:500}
+  .tabs button small{color:var(--gray);margin-left:4px}
+  .sbody{flex:1;display:grid;grid-template-columns:360px 1fr;min-height:0}
+  .slist{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:#fcfcfd}
+  .slist .top2{padding:16px;display:flex;gap:8px}
+  .slist .search{flex:1;padding:9px 14px;border:1px solid var(--line);border-radius:999px;outline:none;font-size:13px;background:#fff}
+  .slist .search:focus{border-color:var(--purple)}
+  .sitems{overflow:auto;padding:0 10px 24px}
+  .sitem{padding:12px 14px;border-radius:12px;cursor:pointer;border:1px solid transparent;margin-bottom:2px}
+  .sitem:hover{background:var(--soft)}
+  .sitem.on{background:var(--psoft);border-color:#e4d8f6}
+  .sitem .t{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sitem .s{font-size:12px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .badge{font-size:10px;background:var(--purple);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle;font-weight:400}
+  .sform{overflow:auto;padding:32px 44px 60px}
+  .sform h3{margin:0 0 4px;font-weight:500;font-size:20px}
+  .sform .desc{color:var(--gray);font-size:13px;margin-bottom:24px}
+  .sform .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px;max-width:780px}
+  .sform .f{display:flex;flex-direction:column;gap:6px}
+  .sform .f.full{grid-column:1/-1}
+  .sform label{font-size:12px;color:var(--gray)}
+  .sform input:not([type=checkbox]),.sform textarea{border:1px solid var(--line);border-radius:10px;padding:10px 13px;outline:none;font-size:14px;font-weight:300;background:#fff;resize:vertical}
+  .sform input:focus,.sform textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--psoft)}
+  .sform .sec{grid-column:1/-1;font-size:11px;letter-spacing:1.4px;color:var(--purple);margin-top:8px;border-top:1px solid var(--line);padding-top:18px;font-weight:500}
+  .sform .chk{flex-direction:row;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:var(--ink)}
+  .sform .chk input{width:18px;height:18px;accent-color:var(--purple)}
+  .sform label .ico{color:var(--purple2);margin-right:6px;width:13px;height:13px}
+  .inp{position:relative}
+  .inp>.ico{position:absolute;left:13px;top:12px;width:16px;height:16px;color:var(--gray2);pointer-events:none;transition:color .15s}
+  .inp:focus-within>.ico{color:var(--purple)}
+  .inp input,.inp textarea{width:100%;padding-left:38px !important}
+  .sform .sec .ico{width:14px;height:14px;margin-right:6px}
+  .shead{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+  .shead .tile{width:52px;height:52px;border-radius:14px;background:var(--psoft);color:var(--purple);display:grid;place-items:center;flex:none}
+  .shead .tile .ico{width:24px;height:24px}
+  .shead .desc{margin:2px 0 0 !important}
+  .sitem{display:grid !important;grid-template-columns:36px 1fr;gap:0 12px;align-items:center}
+  .sitem .av{grid-row:span 2;width:36px;height:36px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--purple);font-weight:500;font-size:14px}
+  .sitem.on .av{background:var(--purple);color:#fff;border-color:var(--purple)}
+  .sitem .av .ico{width:16px;height:16px}
+  .tabs button{display:inline-flex;align-items:center;gap:7px}
+  .tabs button .ico{width:15px;height:15px}
+  .btn{display:inline-flex;align-items:center;gap:7px}
+  .btn .ico{width:15px;height:15px}
+  .srch{position:relative;flex:1}
+  .srch .ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--gray)}
+  .srch .search{width:100%;padding-left:36px !important}
+  .sempty .ico{width:36px;height:36px;color:var(--gray2);display:block;margin:0 auto 10px;stroke-width:1.3}
+  .imgbox{display:flex;align-items:center;gap:10px}
+  .imgbox .pv{width:140px;height:64px;border:1px dashed var(--gray2);border-radius:10px;display:grid;place-items:center;overflow:hidden;color:var(--gray);font-size:11px;background:#fff}
+  .imgbox .pv img{max-width:100%;max-height:100%}
+  .sform .acts{display:flex;gap:8px;margin-top:28px;max-width:780px;flex-wrap:wrap}
+  .btn.danger{color:#b2233a}
+  .btn.danger:hover{border-color:#b2233a}
+  .sempty{color:var(--gray);padding:50px 16px;text-align:center;font-size:13px;line-height:1.7}
+
+  .welcome{position:fixed;inset:0;z-index:80;background:rgba(18,18,20,.35);display:grid;place-items:center;padding:20px}
+  .welcome[hidden]{display:none}
+  .wbox{background:#fff;border-radius:20px;padding:32px 32px 22px;max-width:460px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(30,10,60,.25)}
+  .wic{width:56px;height:56px;border-radius:16px;background:var(--psoft);color:var(--purple);display:grid;place-items:center;margin:0 auto 14px}
+  .wic .ico{width:26px;height:26px}
+  .wbox h3{margin:0 0 6px;font-weight:500;font-size:20px}
+  .wbox p{margin:0 0 20px;color:var(--ink2);font-size:14px;line-height:1.6}
+  .wacts{display:flex;flex-direction:column;gap:8px}
+  .wacts .btn{justify-content:center;padding:11px 16px;font-size:14px}
+  .wskip{margin-top:12px;border:0;background:none;color:var(--gray);cursor:pointer;font-size:13px}
+
+  @media print{
+    @page{size:A4;margin:0}
+    html,body{width:210mm;height:297mm;overflow:hidden;background:#fff}
+    .no-print,.side,.drawer,.scrim,.hint,.settings{display:none !important}
+    .main{margin:0}
+    .stage{padding:0;display:block;overflow:visible}
+    .sheet{box-shadow:none;border:0;margin:0;height:296.6mm;min-height:0;page-break-after:avoid;break-after:avoid}
+    .ed{background:transparent !important}
+    .ed::placeholder{color:transparent}
+    .del{display:none}
+    #noteLi.blank{display:none}
+  }
+</style>
+</head>
+<body>
+
+<aside class="side no-print" id="side">
+  <div class="top">
+    <div class="logo"><i data-i="receipt"></i></div>
+    <div class="bname">Invoice Studio<small>ใบแจ้งหนี้ / ใบเสร็จรับเงิน</small></div>
+    <button class="tog" id="btnSide" title="ซ่อน / แสดงเมนู"><i data-i="panel"></i></button>
+  </div>
+  <div class="grp">เอกสาร</div>
+  <button class="nav on" id="btnEditor" title="หน้าใบแจ้งหนี้"><i data-i="file"></i><span>หน้าใบแจ้งหนี้</span></button>
+  <button class="nav" id="btnNew" title="ใบใหม่"><i data-i="plus"></i><span>ใบใหม่</span></button>
+  <button class="nav" id="btnDup" title="คัดลอกเป็นใบใหม่"><i data-i="copy"></i><span>คัดลอกเป็นใบใหม่</span></button>
+  <button class="nav" id="btnList" title="รายการที่บันทึก"><i data-i="folder"></i><span>รายการที่บันทึก</span></button>
+  <div class="grp">ข้อมูล</div>
+  <button class="nav" id="btnSettings" title="ตั้งค่าข้อมูล"><i data-i="sliders"></i><span>ตั้งค่าข้อมูล</span></button>
+  <button class="nav" id="btnExport" title="สำรองข้อมูล (.json)"><i data-i="download"></i><span>สำรองข้อมูล</span></button>
+  <button class="nav" id="btnImport" title="นำเข้าข้อมูล"><i data-i="upload"></i><span>นำเข้าข้อมูล</span></button>
+  <div class="sp2"></div>
+  <div class="foot2"><span id="status"></span><span id="fitInfo"></span></div>
+  <button class="nav pri" id="btnSave" title="บันทึก (Ctrl+S)"><i data-i="save"></i><span>บันทึก</span><kbd>Ctrl S</kbd></button>
+  <button class="nav dk" id="btnPrint" title="พิมพ์ / PDF"><i data-i="printer"></i><span>พิมพ์ / PDF</span></button>
+  <input type="file" id="fileImport" accept="application/json" hidden>
+</aside>
+
+<div class="welcome" id="welcome" hidden>
+  <div class="wbox">
+    <div class="wic"><i data-i="receipt"></i></div>
+    <h3>ยินดีต้อนรับสู่ Invoice Studio</h3>
+    <p>ข้อมูลทั้งหมดเก็บไว้ในเบราว์เซอร์ของเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเซิร์ฟเวอร์ เริ่มต้นได้สองทาง</p>
+    <div class="wacts">
+      <button class="btn pri" id="wImport"><i data-i="upload"></i>นำเข้าไฟล์สำรอง (.json)</button>
+      <button class="btn" id="wSetup"><i data-i="sliders"></i>ตั้งค่าข้อมูลผู้ออกเอกสาร</button>
+    </div>
+    <button class="wskip" id="wSkip">ข้ามไปก่อน</button>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <header><h3>ใบที่บันทึกไว้</h3><button class="btn" id="btnClose"><i data-i="x"></i>ปิด</button></header>
+  <div class="filters">
+    <div class="srch"><i data-i="search"></i><input class="search" id="search" placeholder="ค้นหาเลขที่ หรือชื่อลูกค้า"></div>
+    <div class="fsel"><i data-i="calendar"></i><select id="fMonth"></select></div>
+    <div class="fsel"><i data-i="building"></i><select id="fCus"></select></div>
+  </div>
+  <div class="stat" id="stat"></div>
+  <div class="list" id="list"></div>
+</aside>
+
+<section class="settings" id="settings">
+  <div class="sh">
+    <h2><i></i>ตั้งค่าข้อมูล</h2>
+    <div class="tabs" id="tabs">
+      <button data-t="customers"><i data-i="building"></i>ลูกค้า<small></small></button>
+      <button data-t="issuers"><i data-i="user"></i>ผู้ออกเอกสาร<small></small></button>
+      <button data-t="services"><i data-i="box"></i>สินค้า / บริการ<small></small></button>
+    </div>
+    <span class="grow"></span>
+    <button class="btn dark" id="btnSetClose"><i data-i="back"></i>กลับไปหน้าใบแจ้งหนี้</button>
+  </div>
+  <div class="sbody">
+    <div class="slist">
+      <div class="top2"><div class="srch"><i data-i="search"></i><input class="search" id="sSearch" placeholder="ค้นหา"></div><button class="btn pri" id="sAdd"><i data-i="plus"></i>เพิ่ม</button></div>
+      <div class="sitems" id="sItems"></div>
+    </div>
+    <div class="sform" id="sForm"></div>
+  </div>
+  <input type="file" id="sFile" accept="image/*" hidden>
+</section>
+
+<main class="main">
+<div class="stage">
+<div class="sheet" id="sheet"><div class="inner" id="inner">
+
+  <!-- ===== Header ===== -->
+  <section class="top">
+    <div class="issuer">
+      <div class="mark"><span id="mono">·</span><select class="pick no-print" id="pickIssuer" title="เลือกผู้ออกเอกสาร"></select></div>
+      <input class="ed name" data-f="issuer.name" placeholder="ชื่อผู้ออกเอกสาร / บริษัท">
+      <div class="meta">
+        <textarea class="ed" rows="1" data-f="issuer.addr" placeholder="ที่อยู่"></textarea>
+        <div class="kv"><span><i data-i="receipt"></i>เลขผู้เสียภาษี</span><input class="ed" data-f="issuer.tax"></div>
+        <div class="kv"><span><i data-i="phone"></i>โทร</span><input class="ed" data-f="issuer.phone"></div>
+        <div class="kv"><span><i data-i="mail"></i>อีเมล</span><input class="ed" data-f="issuer.email"></div>
+      </div>
+    </div>
+    <div class="title">
+      <h1>INVOICE <em>/</em> RECEIPT</h1>
+      <div class="th">ใบแจ้งหนี้ / ใบเสร็จรับเงิน</div>
+      <div class="docmeta">
+        <div class="k"><i data-i="hash"></i>เลขที่</div><div class="v"><input class="ed" data-f="number"></div>
+        <div class="k"><i data-i="calendar"></i>วันที่</div><div class="v"><div class="datewrap"><span data-show="date"></span><input type="date" data-f="date"></div></div>
+        <div class="k"><i data-i="clock"></i>ครบกำหนด</div><div class="v"><div class="datewrap"><span data-show="due"></span><input type="date" data-f="due"></div></div>
+        <div class="k"><i data-i="link"></i>อ้างอิง</div><div class="v"><input class="ed" data-f="ref" placeholder="-"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Bill to ===== -->
+  <section class="billto">
+    <div class="who">
+      <div class="lbl"><i data-i="building"></i>เรียกเก็บจาก · <span class="en">BILL TO</span></div>
+      <div class="picks no-print"><select class="pick" id="pickCustomer" title="เลือกลูกค้า"></select><button class="mini" id="btnSaveCus" title="บันทึกข้อมูลลูกค้านี้ลงรายชื่อ"><i data-i="userplus"></i> บันทึกลงรายชื่อ</button></div>
+      <input class="ed cname" data-f="customer.name" placeholder="ชื่อลูกค้า">
+      <textarea class="ed addr" rows="1" data-f="customer.addr" placeholder="ที่อยู่ลูกค้า"></textarea>
+      <div class="grid">
+        <div class="kv"><span><i data-i="receipt"></i>เลขผู้เสียภาษี</span><input class="ed" data-f="customer.tax" placeholder="-"></div>
+        <div class="kv"><span><i data-i="user"></i>ผู้ติดต่อ</span><input class="ed" data-f="customer.contact" placeholder="-"></div>
+        <div class="kv"><span><i data-i="mail"></i>อีเมล</span><input class="ed" data-f="customer.email" placeholder="-"></div>
+        <div class="kv"><span><i data-i="phone"></i>โทร</span><input class="ed" data-f="customer.phone" placeholder="-"></div>
+      </div>
+    </div>
+    <div class="due">
+      <div>
+        <div class="lbl"><i data-i="clock"></i>ครบกำหนดชำระ · <span class="en">Due date</span></div>
+        <div class="big" data-show="due"></div>
+      </div>
+      <div class="when">
+        <div><span>เลขที่เอกสาร</span><b data-show="number"></b></div>
+        <div><span>วันที่ออก</span><b data-show="date"></b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Items ===== -->
+  <section class="items">
+    <table class="it">
+      <thead><tr>
+        <th class="n"><span class="t">ลำดับ</span>No.</th>
+        <th><span class="t">รายการสินค้า / บริการ</span>Description</th>
+        <th class="q"><span class="t">จำนวน</span>Qty</th>
+        <th class="p"><span class="t">ราคา / หน่วย</span>Unit price</th>
+        <th class="s"><span class="t">ราคารวม</span>Amount</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="itemtools no-print"><button class="addrow" id="btnAddRow"><i data-i="plus"></i> เพิ่มรายการ</button><select class="pick" id="pickService" title="เพิ่มจากรายการสินค้า / บริการ"></select></div>
+  </section>
+
+  <!-- ===== Summary ===== -->
+  <section class="sum">
+    <div>
+      <div class="words">
+        <div class="lbl"><i data-i="text"></i>จำนวนเงินตัวอักษร · <span class="en">Amount in words</span></div>
+        <div class="w" id="words">( ศูนย์บาทถ้วน )</div>
+      </div>
+      <div class="terms">
+        <div class="lbl"><i data-i="note"></i>เงื่อนไขการชำระเงิน · <span class="en">Terms</span></div>
+        <ul>
+          <li>ชำระภายในวันที่ <span data-show="due"></span></li>
+        </ul>
+        <div id="noteLi" class="note"><textarea class="ed" rows="1" data-f="notes" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)"></textarea></div>
+      </div>
+    </div>
+    <div class="totals">
+      <div class="r"><span>ราคารวม</span><span class="v" id="tSub">-</span></div>
+      <div class="r"><span>ส่วนลด</span><input class="ed" type="number" min="0" step="0.01" data-f="discount" placeholder="-"></div>
+      <div class="r"><span><label class="switch"><span>ภาษีมูลค่าเพิ่ม 7%</span><input type="checkbox" data-f="vatOn"><i class="no-print"></i></label></span><span class="v" id="tVat">-</span></div>
+      <div class="grand">
+        <div><div class="lbl">Total</div><div class="th">จำนวนเงินทั้งสิ้น</div></div>
+        <div class="amt"><span id="tGrand">0.00</span><small>THB</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Payment & signatures ===== -->
+  <section class="bottom">
+    <div class="pay">
+      <div class="lbl"><i data-i="bank"></i>ช่องทางการชำระเงิน · <span class="en">Payment</span></div>
+      <div class="row">
+        <div class="bank-logo" id="bankLogo" title="คลิกเพื่อใส่โลโก้ธนาคาร"></div>
+        <div class="bk">
+          <input class="ed" data-f="bank.name" placeholder="ธนาคาร">
+          <input class="ed acc" data-f="bank.accNo" placeholder="เลขที่บัญชี">
+          <input class="ed" data-f="bank.accName" placeholder="ชื่อบัญชี">
+        </div>
+      </div>
+      <input type="file" id="fileBankLogo" accept="image/*" hidden>
+    </div>
+    <div class="sig">
+      <div class="line"><img id="sigImg" alt=""></div>
+      <div class="nm"><input class="ed" data-f="issuer.signName" placeholder="ชื่อผู้ลงนาม"></div>
+      <div class="role">ผู้ออกใบแจ้งหนี้ / ใบเสร็จรับเงิน</div>
+      <div class="d">วันที่ <span data-show="date"></span></div>
+      <div class="tools no-print"><button id="btnSig"><i data-i="pen"></i> ใส่ลายเซ็น</button><button id="btnSigClear"><i data-i="trash"></i> ลบ</button></div>
+      <input type="file" id="fileSig" accept="image/*" hidden>
+    </div>
+    <div class="sig">
+      <div class="line"></div>
+      <div class="nm" style="padding:1px 0;line-height:1.5"><span data-show="customer.name"></span>&nbsp;</div>
+      <div class="role">ผู้รับใบแจ้งหนี้ / ใบเสร็จรับเงิน</div>
+      <div class="d">วันที่ ............................................</div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>ขอบคุณที่ไว้วางใจใช้บริการ · <b>Thank you</b></span>
+    <span>เลขที่ <span data-show="number"></span></span>
+  </footer>
+
+</div></div>
+</div>
+<div class="hint no-print">คลิกที่ข้อความใดก็ได้เพื่อแก้ไข · Ctrl+S เพื่อบันทึก · พิมพ์ได้พอดี A4 หนึ่งหน้าเสมอ (ระบบย่อให้อัตโนมัติถ้ารายการยาว)</div>
+</main>
+
+<script>
+const KEY_LIST='invoiceApp.invoices.v1', KEY_PROFILE='invoiceApp.profile.v1', KEY_DRAFT='invoiceApp.draft.v1';
+const KEY_CUS='invoiceApp.customers.v1', KEY_ISS='invoiceApp.issuers.v1', KEY_SRV='invoiceApp.services.v1';
+const $=s=>document.querySelector(s);
+const ICONS={
+  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  panel:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M15 10l-2 2 2 2"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  sliders:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  upload:'<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
+  save:'<path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
+  printer:'<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+  userplus:'<circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3.2-6 7-6 1.6 0 3 .3 4.2 1M18 14v6M15 17h6"/>',
+  building:'<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M8 7h4M8 11h4M8 15h4M3 21h18"/>',
+  box:'<path d="m3 7 9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  bank:'<path d="m3 10 9-6 9 6M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 21h18"/>',
+  hash:'<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
+  pen:'<path d="M15 4l5 5L9 20H4v-5z"/><path d="m13 6 5 5"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  star:'<path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 3 1-6.2L3 9.7l6.2-.9z"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  text:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+  note:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  wallet:'<path d="M3 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="16" cy="13.5" r="1.3"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  check:'<path d="m5 12 5 5 9-10"/>',
+  arrowr:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  file:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+  inbox:'<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/>'
+};
+const ic=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
+const paintIcons=(root=document)=>root.querySelectorAll('i[data-i]').forEach(el=>{el.outerHTML=ic(el.dataset.i)});
+paintIcons();
+const SCB_LOGO='data:image/jpeg;base64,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';
+const BANK_SVG='<svg viewBox="0 0 24 24"><path d="M12 2 2 7v2h20V7L12 2zM4 11v7h3v-7H4zm6.5 0v7h3v-7h-3zM17 11v7h3v-7h-3zM2 20v2h20v-2H2z"/></svg>';
+
+const money=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dash=n=>Number(n)?money(n):'-';
+const iso=d=>{d=new Date(d);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const todayISO=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const thaiDate=s=>s?new Date(s+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}):'';
+const getPath=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+const setPath=(o,p,v)=>{const ks=p.split('.'),l=ks.pop();ks.reduce((a,k)=>(a[k]??={}),o)[l]=v};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('บันทึกไม่สำเร็จ: '+e.message);return false}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function flash(m){$('#status').textContent=m;clearTimeout(flash.t);flash.t=setTimeout(()=>$('#status').textContent='',3000)}
+
+/* ---------- Thai baht text ---------- */
+function bahtText(amount){
+  const D=['ศูนย์','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'],P=['','สิบ','ร้อย','พัน','หมื่น','แสน'];
+  const group=(g,higher)=>{let o='';for(let i=0;i<g.length;i++){const d=+g[i],p=g.length-1-i;if(!d)continue;
+    if(p===1&&d===1)o+='สิบ';else if(p===1&&d===2)o+='ยี่สิบ';
+    else if(p===0&&d===1&&(higher||/[1-9]/.test(g.slice(0,i))))o+='เอ็ด';else o+=D[d]+P[p];}return o};
+  const read=s=>{s=s.replace(/^0+/,'');if(!s)return'';return s.length>6?read(s.slice(0,-6))+'ล้าน'+group(s.slice(-6),true):group(s,false)};
+  amount=Math.round(Math.abs(Number(amount)||0)*100);
+  const b=Math.floor(amount/100),st=amount%100;
+  if(!b&&!st)return'ศูนย์บาทถ้วน';
+  return (b?read(String(b))+'บาท':'')+(st?read(String(st))+'สตางค์':'ถ้วน');
+}
+
+/* ---------- state ---------- */
+const DEFAULT_PROFILE={
+  issuer:{name:'',addr:'',tax:'',phone:'',email:'',signName:''},
+  bank:{name:'',accName:'',accNo:''},signature:'',bankLogo:''};
+let profile=load(KEY_PROFILE,DEFAULT_PROFILE), cur;
+
+function normalize(x){ // compat with older version
+  x.customer=x.customer||{};
+  if(x.customer.addr==null)x.customer.addr=[x.customer.addr1,x.customer.addr2].filter(Boolean).join('\n');
+  x.items=x.items&&x.items.length?x.items:[{desc:'',qty:1,price:0}];
+  return x;
+}
+function nextNumber(){
+  const ns=load(KEY_LIST,[]).map(i=>parseInt(i.number,10)).filter(n=>!isNaN(n));
+  return String((ns.length?Math.max(...ns):0)+1).padStart(5,'0');
+}
+function blankInvoice(){
+  const d=todayISO();
+  const inv={id:uid(),number:nextNumber(),date:d,due:addDays(d,7),ref:'',
+    customer:{name:'',addr:'',tax:'',contact:'',email:'',phone:''},
+    issuer:structuredClone(profile.issuer),bank:structuredClone(profile.bank),
+    signature:profile.signature||'',bankLogo:profile.bankLogo||'',
+    items:[{desc:'',qty:1,price:0}],vatOn:false,discount:0,notes:''};
+  const iss=db('issuers'),def=iss.find(x=>x.isDefault)||iss[0];
+  if(def)setIssuer(inv,def);
+  return inv;
+}
+
+/* ================= Master data: customers / issuers / services ================= */
+const SCHEMA={
+  customers:{key:KEY_CUS,one:'ลูกค้า',desc:'ข้อมูลลูกค้าที่เลือกใส่ในช่อง "เรียกเก็บจาก" ได้ทันที',
+    fields:[['name','ชื่อลูกค้า / บริษัท','text',1],['addr','ที่อยู่','textarea',1],['tax','เลขผู้เสียภาษี'],['contact','ผู้ติดต่อ'],['email','อีเมล'],['phone','เบอร์โทร']],
+    sub:x=>[x.contact,(x.addr||'').split('\n')[0]].filter(Boolean).join(' · ')},
+  issuers:{key:KEY_ISS,one:'ผู้ออกเอกสาร',desc:'ข้อมูลผู้ออกเอกสาร บัญชีรับเงิน และลายเซ็น (ตั้งค่าเริ่มต้นไว้หนึ่งรายการสำหรับใบใหม่)',
+    fields:[['name','ชื่อผู้ออกเอกสาร / บริษัท','text',1],['addr','ที่อยู่','textarea',1],['tax','เลขผู้เสียภาษี'],['phone','เบอร์โทร'],['email','อีเมล'],['signName','ชื่อผู้ลงนาม (ใต้ลายเซ็น)'],
+      ['#','บัญชีรับเงิน · PAYMENT'],['bankName','ธนาคาร'],['accNo','เลขที่บัญชี'],['accName','ชื่อบัญชี','text',1],
+      ['#','รูปภาพ · IMAGES'],['signature','ลายเซ็น','image'],['bankLogo','โลโก้ธนาคาร','image'],
+      ['isDefault','ใช้เป็นค่าเริ่มต้นเมื่อสร้างใบใหม่','check',1]],
+    sub:x=>[x.bankName,x.accNo].filter(Boolean).join(' · ')},
+  services:{key:KEY_SRV,one:'สินค้า / บริการ',desc:'รายการที่ใช้บ่อย เลือกเพิ่มลงตารางพร้อมราคาได้ในคลิกเดียว',
+    fields:[['name','ชื่อสินค้า / บริการ','textarea',1],['price','ราคาต่อหน่วย (บาท)','number'],['qty','จำนวนเริ่มต้น','number']],
+    sub:x=>money(x.price)+' บาท'}
+};
+SCHEMA.customers.icon='building';SCHEMA.issuers.icon='user';SCHEMA.services.icon='box';
+const FIELD_ICON={name:'building',addr:'pin',tax:'receipt',contact:'user',email:'mail',phone:'phone',signName:'pen',bankName:'bank',accNo:'hash',accName:'user',signature:'pen',bankLogo:'image',price:'tag',qty:'layers',isDefault:'star'};
+const SEC_ICON={'บัญชีรับเงิน · PAYMENT':'bank','รูปภาพ · IMAGES':'image'};
+const db=t=>load(SCHEMA[t].key,[]);
+const dbSave=(t,a)=>store(SCHEMA[t].key,a);
+
+function setIssuer(inv,x){
+  inv.issuerId=x.id;
+  inv.issuer={name:x.name||'',addr:x.addr||'',tax:x.tax||'',phone:x.phone||'',email:x.email||'',signName:x.signName||''};
+  inv.bank={name:x.bankName||'',accNo:x.accNo||'',accName:x.accName||''};
+  inv.signature=x.signature||'';inv.bankLogo=x.bankLogo||'';
+}
+function setCustomer(inv,x){
+  inv.customerId=x.id;
+  inv.customer={name:x.name||'',addr:x.addr||'',tax:x.tax||'',contact:x.contact||'',email:x.email||'',phone:x.phone||''};
+}
+function seedLogo(){
+  if(localStorage.getItem('invoiceApp.seed.scblogo'))return;
+  const a=db('issuers');a.forEach(x=>{if(!x.bankLogo&&/ไทยพาณิชย์|scb/i.test(x.bankName||''))x.bankLogo=SCB_LOGO});
+  dbSave('issuers',a);store('invoiceApp.seed.scblogo',1);
+}
+function seedMaster(){
+  if(localStorage.getItem(KEY_ISS)==null&&(profile.issuer?.name||'').trim()){
+    const p=profile;
+    dbSave('issuers',[{id:uid(),...p.issuer,bankName:p.bank.name,accNo:p.bank.accNo,accName:p.bank.accName,signature:p.signature||'',bankLogo:p.bankLogo||'',isDefault:true}]);
+  }
+  const invs=load(KEY_LIST,[]).concat([load(KEY_DRAFT,null)].filter(Boolean)).map(normalize);
+  if(localStorage.getItem(KEY_CUS)==null){
+    const m=new Map();invs.forEach(i=>{const c=i.customer;if(c.name&&!m.has(c.name))m.set(c.name,{id:uid(),name:c.name,addr:c.addr||'',tax:c.tax||'',contact:c.contact||'',email:c.email||'',phone:c.phone||''})});
+    dbSave('customers',[...m.values()]);
+  }
+  if(localStorage.getItem(KEY_SRV)==null){
+    const m=new Map();invs.forEach(i=>i.items.forEach(it=>{if(it.desc&&!m.has(it.desc))m.set(it.desc,{id:uid(),name:it.desc,price:+it.price||0,qty:+it.qty||1})}));
+    dbSave('services',[...m.values()]);
+  }
+}
+
+/* ----- pickers on the invoice ----- */
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function refreshPickers(){
+  const iss=db('issuers'),cus=db('customers'),srv=db('services');
+  const issId=iss.some(x=>x.id===cur.issuerId)?cur.issuerId:(iss.find(x=>x.name===cur.issuer.name)||{}).id||'';
+  const cusId=cus.some(x=>x.id===cur.customerId)?cur.customerId:(cus.find(x=>x.name&&x.name===cur.customer.name)||{}).id||'';
+  $('#pickIssuer').innerHTML=`<option value="">${iss.length?'เลือกผู้ออกเอกสาร':'ยังไม่มีผู้ออกเอกสาร'}</option>`+
+    iss.map(x=>`<option value="${x.id}">${esc(x.name)}${x.isDefault?' ★':''}</option>`).join('')+'<option value="__manage">⚙ จัดการผู้ออกเอกสาร…</option>';
+  $('#pickCustomer').innerHTML=`<option value="">${cus.length?'เลือกลูกค้า':'ยังไม่มีรายชื่อลูกค้า'}</option>`+
+    cus.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')+'<option value="__manage">⚙ จัดการรายชื่อลูกค้า…</option>';
+  $('#pickService').innerHTML=`<option value="">＋ เลือกจากรายการสินค้า / บริการ</option>`+
+    srv.map(x=>`<option value="${x.id}">${esc(String(x.name).split('\n')[0].slice(0,60))} — ${money(x.price)}</option>`).join('')+'<option value="__manage">⚙ จัดการรายการสินค้า / บริการ…</option>';
+  $('#pickIssuer').value=issId;$('#pickCustomer').value=cusId;$('#pickService').value='';
+}
+function onPick(sel,tab,fn){
+  sel.addEventListener('change',()=>{
+    const v=sel.value;if(!v){refreshPickers();return}
+    if(v==='__manage'){refreshPickers();openSettings(tab);return}
+    const x=db(tab).find(y=>y.id===v);if(x)fn(x);
+  });
+}
+onPick($('#pickIssuer'),'issuers',x=>{setIssuer(cur,x);fill();dirty();flash('ใช้ข้อมูลผู้ออก · '+x.name)});
+onPick($('#pickCustomer'),'customers',x=>{setCustomer(cur,x);fill();dirty();flash('ใช้ข้อมูลลูกค้า · '+x.name)});
+onPick($('#pickService'),'services',x=>{
+  const it={desc:x.name||'',qty:+x.qty||1,price:+x.price||0};
+  const last=cur.items[cur.items.length-1];
+  if(last&&!last.desc&&!+last.price)cur.items[cur.items.length-1]=it;else cur.items.push(it);
+  renderRows();calc();dirty();fit();refreshPickers();
+});
+$('#btnSaveCus').onclick=()=>{
+  const c=cur.customer;if(!(c.name||'').trim()){alert('กรอกชื่อลูกค้าก่อน');return}
+  const arr=db('customers');
+  let x=arr.find(y=>y.id===cur.customerId)||arr.find(y=>y.name===c.name);
+  if(x)Object.assign(x,c);else{x={id:uid(),...c};arr.push(x)}
+  dbSave('customers',arr);cur.customerId=x.id;dirty();refreshPickers();flash('✓ บันทึกลูกค้าลงรายชื่อแล้ว');
+};
+
+/* ----- settings screen ----- */
+let sTab='customers',sSel=null,sDraft=null,sImgKey=null;
+function setNav(id){document.querySelectorAll('.side .nav').forEach(b=>b.classList.toggle('on',b.id===id))}
+function openSettings(tab){sTab=tab||sTab;sSel=null;$('#settings').classList.add('open');setNav('btnSettings');renderSettings()}
+function closeSettings(){$('#settings').classList.remove('open');setNav('btnEditor');refreshPickers()}
+const toEditor=()=>{if($('#settings').classList.contains('open'))closeSettings()};
+function renderSettings(){
+  document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===sTab);b.querySelector('small').textContent=db(b.dataset.t).length||''});
+  const S=SCHEMA[sTab],q=($('#sSearch').value||'').toLowerCase();
+  const arr=db(sTab).filter(x=>JSON.stringify([x.name,x.contact,x.tax,x.phone]).toLowerCase().includes(q));
+  if(sSel==null&&arr.length)sSel=arr[0].id;
+  $('#sSearch').placeholder='ค้นหา'+S.one;
+  $('#sItems').innerHTML=arr.length?arr.map(x=>`<div class="sitem ${x.id===sSel?'on':''}" data-id="${x.id}">
+      <div class="av">${sTab==='services'?ic('box'):esc([...String(x.name||'?').trim()][0]||'?')}</div>
+      <div class="t">${esc(String(x.name||'(ไม่มีชื่อ)').split('\n')[0])}${x.isDefault?'<span class="badge">ค่าเริ่มต้น</span>':''}</div>
+      <div class="s">${esc(S.sub(x))||'&nbsp;'}</div></div>`).join('')
+    :`<div class="sempty">${ic('inbox')}ยังไม่มีข้อมูล${S.one}<br>กด “＋ เพิ่ม” เพื่อเริ่มต้น</div>`;
+  $('#sItems').querySelectorAll('.sitem').forEach(el=>el.onclick=()=>{sSel=el.dataset.id;renderSettings()});
+  renderForm();
+}
+function renderForm(){
+  const S=SCHEMA[sTab],isNew=sSel==='new';
+  const x=isNew?{}:db(sTab).find(y=>y.id===sSel);
+  if(!x){$('#sForm').innerHTML=`<div class="sempty" style="padding-top:120px">เลือก${S.one}ทางซ้าย หรือกด “＋ เพิ่ม”</div>`;sDraft=null;return}
+  sDraft=structuredClone(x);
+  let h=`<div class="shead"><div class="tile">${ic(S.icon)}</div><div><h3>${isNew?'เพิ่ม'+S.one+'ใหม่':esc(String(x.name||'').split('\n')[0])}</h3><div class="desc">${S.desc}</div></div></div><div class="grid">`;
+  S.fields.forEach(([k,label,type='text',full])=>{
+    if(k==='#'){h+=`<div class="sec">${ic(SEC_ICON[label]||'file')}${label}</div>`;return}
+    const v=x[k]??'', fi=ic(k==='name'&&sTab!=='customers'?(sTab==='services'?'box':'user'):(FIELD_ICON[k]||'file'));
+    if(type==='textarea')h+=`<div class="f ${full?'full':''}"><label>${label}</label><div class="inp">${fi}<textarea rows="3" data-k="${k}">${esc(v)}</textarea></div></div>`;
+    else if(type==='check')h+=`<label class="f chk ${full?'full':''}"><input type="checkbox" data-k="${k}" ${v?'checked':''}>${ic('star')}${label}</label>`;
+    else if(type==='image')h+=`<div class="f"><label>${ic(FIELD_ICON[k])}${label}</label><div class="imgbox"><div class="pv" data-img="${k}">${v?`<img src="${v}">`:'ไม่มีรูป'}</div>
+        <button class="btn" data-up="${k}">${ic('upload')}อัปโหลด</button><button class="btn danger" data-clr="${k}">${ic('trash')}ลบ</button></div></div>`;
+    else h+=`<div class="f ${full?'full':''}"><label>${label}</label><div class="inp">${fi}<input ${type==='number'?'type="number" step="0.01"':''} data-k="${k}" value="${esc(v)}"></div></div>`;
+  });
+  h+=`</div><div class="acts"><button class="btn pri" id="sSave">${ic('check')}บันทึก</button>
+      ${isNew?'':`<button class="btn dark" id="sUse">${ic('arrowr')}ใช้กับใบปัจจุบัน</button><button class="btn danger" id="sDel">${ic('trash')}ลบ</button>`}</div>`;
+  $('#sForm').innerHTML=h;
+  $('#sForm').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{sImgKey=b.dataset.up;$('#sFile').click()});
+  $('#sForm').querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{sDraft[b.dataset.clr]='';$(`[data-img=${b.dataset.clr}]`).innerHTML='ไม่มีรูป'});
+  $('#sSave').onclick=saveForm;
+  if(!isNew){$('#sDel').onclick=delForm;$('#sUse').onclick=()=>{saveForm();const y=db(sTab).find(z=>z.id===sSel);if(!y)return;
+      if(sTab==='issuers'){setIssuer(cur,y);fill()}else if(sTab==='customers'){setCustomer(cur,y);fill()}
+      else{const it={desc:y.name,qty:+y.qty||1,price:+y.price||0};const l=cur.items[cur.items.length-1];
+        if(l&&!l.desc&&!+l.price)cur.items[cur.items.length-1]=it;else cur.items.push(it);fill()}
+      dirty();closeSettings();flash('ใช้ข้อมูลแล้ว')}}
+  $('#sForm').querySelector('[data-k]')?.focus();
+}
+function saveForm(){
+  const S=SCHEMA[sTab],o=sDraft;
+  $('#sForm').querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;
+    o[k]=el.type==='checkbox'?el.checked:el.type==='number'?(parseFloat(el.value)||0):el.value.trim()});
+  if(!o.name){alert('กรุณากรอกชื่อ');return}
+  const arr=db(sTab);
+  if(!o.id)o.id=uid();
+  if(sTab==='issuers'){if(o.isDefault)arr.forEach(y=>y.isDefault=false);else if(!arr.some(y=>y.isDefault&&y.id!==o.id))o.isDefault=true}
+  const i=arr.findIndex(y=>y.id===o.id);if(i>=0)arr[i]=o;else arr.push(o);
+  arr.sort((a,b)=>(b.isDefault?1:0)-(a.isDefault?1:0)||String(a.name).localeCompare(String(b.name),'th'));
+  if(dbSave(sTab,arr)){sSel=o.id;renderSettings();flash('✓ บันทึก'+S.one+'แล้ว')}
+}
+function delForm(){
+  const S=SCHEMA[sTab];if(!confirm(`ลบ${S.one} “${sDraft.name}” ?`))return;
+  let arr=db(sTab).filter(y=>y.id!==sSel);
+  if(sTab==='issuers'&&arr.length&&!arr.some(y=>y.isDefault))arr[0].isDefault=true;
+  dbSave(sTab,arr);sSel=null;renderSettings();
+}
+$('#sFile').onchange=e=>{const f=e.target.files[0];if(f&&sDraft)readImage(f,sImgKey==='bankLogo'?160:500,d=>{sDraft[sImgKey]=d;$(`[data-img=${sImgKey}]`).innerHTML=`<img src="${d}">`});e.target.value=''};
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{sTab=b.dataset.t;sSel=null;$('#sSearch').value='';renderSettings()});
+$('#sSearch').oninput=()=>{sSel=null;renderSettings()};
+$('#sAdd').onclick=()=>{sSel='new';renderSettings()};
+function openWelcome(){$('#welcome').hidden=false}
+const closeWelcome=()=>{$('#welcome').hidden=true};
+$('#wImport').onclick=()=>{closeWelcome();$('#fileImport').click()};
+$('#wSetup').onclick=()=>{closeWelcome();openSettings('issuers');sSel='new';renderSettings()};
+$('#wSkip').onclick=closeWelcome;
+$('#btnSettings').onclick=()=>{openDrawer(false);openSettings()};
+const KEY_SIDE='invoiceApp.sidebar.collapsed';
+if(load(KEY_SIDE,false))document.body.classList.add('collapsed');
+$('#btnSide').onclick=()=>{const c=document.body.classList.toggle('collapsed');store(KEY_SIDE,c)};
+$('#btnSetClose').onclick=closeSettings;
+
+/* ---------- render ---------- */
+function autosize(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+function fill(){
+  document.querySelectorAll('[data-f]').forEach(el=>{
+    const v=getPath(cur,el.dataset.f);
+    if(el.type==='checkbox')el.checked=!!v;
+    else if(el.dataset.f==='discount')el.value=Number(v)?v:'';
+    else el.value=v??'';
+  });
+  renderRows();renderImages();shows();calc();refreshPickers();
+  document.querySelectorAll('textarea.ed').forEach(autosize);fit();
+}
+function shows(){
+  document.querySelectorAll('[data-show]').forEach(el=>{
+    const k=el.dataset.show,v=getPath(cur,k);
+    el.textContent=(k==='date'||k==='due')?thaiDate(v):(v||'');
+  });
+  $('#noteLi').classList.toggle('blank',!(cur.notes||'').trim());
+  const n=(cur.issuer.name||'').trim();
+  $('#mono').textContent=n?[...n][0]:'·';
+}
+function renderImages(){
+  const img=$('#sigImg');
+  if(cur.signature){img.src=cur.signature;img.style.display=''}else{img.removeAttribute('src');img.style.display='none'}
+  const lg=cur.bankLogo||(/ไทยพาณิชย์|scb/i.test(cur.bank?.name||'')?SCB_LOGO:'');
+  $('#bankLogo').innerHTML=lg?`<img src="${lg}">`:BANK_SVG;
+}
+function renderRows(){
+  const tb=$('#rows');tb.innerHTML='';
+  cur.items.forEach((it,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="n">${String(i+1).padStart(2,'0')}</td>
+      <td><textarea class="ed" rows="1" data-k="desc" placeholder="รายละเอียดสินค้า / บริการ"></textarea></td>
+      <td class="q"><input class="ed" type="number" step="any" data-k="qty"></td>
+      <td class="p"><input class="ed" inputmode="decimal" data-k="price" placeholder="0.00"></td>
+      <td class="s"><span class="lt"></span><button class="del no-print" title="ลบรายการ">✕</button></td>`;
+    tr.querySelector('[data-k=desc]').value=it.desc||'';
+    tr.querySelector('[data-k=qty]').value=it.qty??'';
+    const pi=tr.querySelector('[data-k=price]');pi.value=it.price?money(it.price):'';
+    pi.addEventListener('focus',()=>{pi.value=it.price||''});
+    pi.addEventListener('blur',()=>{pi.value=it.price?money(it.price):''});
+    tr.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{
+      const k=el.dataset.k;it[k]=k==='desc'?el.value:parseFloat(String(el.value).replace(/,/g,''))||0;
+      if(k==='desc')autosize(el);calc();dirty();fit();
+    }));
+    tr.querySelector('.del').onclick=()=>{cur.items.splice(i,1);if(!cur.items.length)cur.items.push({desc:'',qty:1,price:0});renderRows();calc();dirty();fit()};
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('textarea').forEach(autosize);
+}
+function totals(){
+  const sub=cur.items.reduce((s,it)=>s+(+it.qty||0)*(+it.price||0),0);
+  const disc=+cur.discount||0, vat=cur.vatOn?Math.round((sub-disc)*7)/100:0;
+  return{sub,disc,vat,grand:sub-disc+vat};
+}
+function calc(){
+  const trs=$('#rows').children;
+  cur.items.forEach((it,i)=>trs[i].querySelector('.lt').textContent=dash((+it.qty||0)*(+it.price||0)));
+  const t=totals();
+  $('#tSub').textContent=dash(t.sub);$('#tVat').textContent=dash(t.vat);
+  $('#tGrand').textContent=money(t.grand);
+  $('#words').textContent=`( ${bahtText(t.grand)} )`;
+}
+
+/* ---------- fit everything onto one A4 ---------- */
+function fit(){
+  const inner=$('#inner'),A4=297*96/25.4;
+  document.body.classList.add('measuring');
+  inner.style.zoom=1;inner.style.minHeight='';
+  const h=inner.scrollHeight;
+  document.body.classList.remove('measuring');
+  if(h>A4+1){const z=A4/h;inner.style.zoom=z;inner.style.minHeight=(A4/z)+'px';
+    $('#fitInfo').textContent=`ย่อให้พอดี A4 · ${Math.round(z*100)}%`;}
+  else $('#fitInfo').textContent='';
+}
+window.addEventListener('resize',fit);
+window.addEventListener('beforeprint',fit);
+
+/* ---------- binding ---------- */
+document.querySelectorAll('[data-f]').forEach(el=>{
+  const h=()=>{const f=el.dataset.f;let v=el.type==='checkbox'?el.checked:el.value;
+    if(f==='discount')v=parseFloat(v)||0;setPath(cur,f,v);
+    if(el.tagName==='TEXTAREA')autosize(el);shows();calc();dirty();fit()};
+  el.addEventListener(el.type==='checkbox'?'change':'input',h);
+});
+document.querySelectorAll('.datewrap input').forEach(i=>i.addEventListener('click',()=>{try{i.showPicker()}catch{}}));
+let dt;function dirty(){clearTimeout(dt);dt=setTimeout(()=>store(KEY_DRAFT,cur),400)}
+
+/* ---------- actions ---------- */
+function save(){
+  const list=load(KEY_LIST,[]);
+  const dupe=list.find(x=>x.number===cur.number&&x.id!==cur.id);
+  if(dupe&&!confirm(`เลขที่ ${cur.number} มีอยู่แล้ว (${dupe.customer?.name||'-'}) ต้องการบันทึกซ้ำหรือไม่?`))return;
+  cur.total=totals().grand;cur.updated=Date.now();
+  const i=list.findIndex(x=>x.id===cur.id);
+  if(i>=0)list[i]=structuredClone(cur);else list.push(structuredClone(cur));
+  profile={issuer:structuredClone(cur.issuer),bank:structuredClone(cur.bank),signature:cur.signature,bankLogo:cur.bankLogo};
+  if(store(KEY_LIST,list)&&store(KEY_PROFILE,profile)){store(KEY_DRAFT,cur);flash('✓ บันทึกแล้ว · '+cur.number);renderList()}
+}
+function openDrawer(o){$('#drawer').classList.toggle('open',o);$('#scrim').classList.toggle('open',o);if(o){renderList();$('#search').focus()}}
+const ymOf=d=>(d||'').slice(0,7);
+const monthName=ym=>ym?new Date(ym+'-01T00:00:00').toLocaleDateString('th-TH',{month:'long',year:'numeric'}):'ไม่ระบุเดือน';
+function renderList(){
+  const all=load(KEY_LIST,[]);
+  // build filter options (keep selection)
+  const fm=$('#fMonth'),fc=$('#fCus'),mv=fm.value,cv=fc.value;
+  const months=[...new Set(all.map(x=>ymOf(x.date)))].sort().reverse();
+  fm.innerHTML='<option value="">ทุกเดือน</option>'+months.map(m=>`<option value="${m}">${monthName(m)}</option>`).join('');
+  fm.value=months.includes(mv)?mv:'';
+  const cuss=[...new Set(all.map(x=>x.customer?.name||'—'))].sort((a,b)=>a.localeCompare(b,'th'));
+  fc.innerHTML='<option value="">ลูกค้าทั้งหมด</option>'+cuss.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  fc.value=cuss.includes(cv)?cv:'';
+
+  const q=($('#search').value||'').toLowerCase();
+  const list=all.filter(x=>(!fm.value||ymOf(x.date)===fm.value)&&(!fc.value||(x.customer?.name||'—')===fc.value)
+      &&(x.number+' '+(x.customer?.name||'')).toLowerCase().includes(q))
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.number).localeCompare(String(a.number)));
+
+  // summary
+  const sum=list.reduce((t,x)=>t+(+x.total||0),0);
+  const byCus={};list.forEach(x=>{const n=x.customer?.name||'—';(byCus[n]??={n:0,t:0});byCus[n].n++;byCus[n].t+=+x.total||0});
+  const rows=Object.entries(byCus).sort((a,b)=>b[1].t-a[1].t);
+  $('#stat').innerHTML=all.length?`<div class="row1"><span>${fm.value?monthName(fm.value):'ทุกเดือน'} · ${list.length} ใบ</span><b>${money(sum)} ฿</b></div>
+    ${rows.length>1||fm.value?`<table>${rows.map(([n,v])=>`<tr><td class="nm" data-c="${esc(n)}">${esc(n)}</td><td class="c">${v.n} ใบ</td><td class="r">${money(v.t)}</td></tr>`).join('')}</table>`:''}`:'';
+  $('#stat').style.display=all.length?'':'none';
+  $('#stat').querySelectorAll('[data-c]').forEach(td=>td.onclick=()=>{fc.value=td.dataset.c;renderList()});
+
+  const box=$('#list');box.innerHTML=list.length?'':`<div class="empty">${all.length?'ไม่พบใบที่ตรงกับตัวกรอง':'ยังไม่มีใบที่บันทึกไว้'}</div>`;
+  let curM=null;
+  list.forEach(x=>{
+    const m=ymOf(x.date);
+    if(m!==curM){curM=m;const g=list.filter(y=>ymOf(y.date)===m);
+      const h=document.createElement('div');h.className='mhead';
+      h.innerHTML=`<b>${monthName(m)}</b><span>${g.length} ใบ · ${money(g.reduce((t,y)=>t+(+y.total||0),0))}</span>`;box.appendChild(h)}
+    const c=document.createElement('div');c.className='card';
+    c.innerHTML=`<div class="no"></div><div class="amt">${money(x.total)}</div><div class="cus"></div><div class="dt">${thaiDate(x.date)}</div><button class="x">ลบ</button>`;
+    c.querySelector('.no').textContent='#'+x.number;
+    c.querySelector('.cus').textContent=x.customer?.name||'—';
+    c.onclick=()=>{toEditor();cur=normalize(structuredClone(x));fill();store(KEY_DRAFT,cur);openDrawer(false);flash('เปิด #'+x.number)};
+    c.querySelector('.x').onclick=e=>{e.stopPropagation();if(!confirm(`ลบใบเลขที่ ${x.number}?`))return;
+      store(KEY_LIST,load(KEY_LIST,[]).filter(y=>y.id!==x.id));renderList()};
+    box.appendChild(c);
+  });
+}
+$('#fMonth').onchange=$('#fCus').onchange=renderList;
+function readImage(file,maxW,cb){
+  const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{
+    const s=Math.min(1,maxW/img.width),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/png'))};img.src=r.result};r.readAsDataURL(file);
+}
+
+$('#btnEditor').onclick=()=>{toEditor();openDrawer(false)};
+$('#btnNew').onclick=()=>{toEditor();cur=blankInvoice();fill();store(KEY_DRAFT,cur);flash('ใบใหม่ · '+cur.number)};
+$('#btnDup').onclick=()=>{toEditor();const d=todayISO();cur={...structuredClone(cur),id:uid(),number:nextNumber(),date:d,due:addDays(d,7)};
+  fill();store(KEY_DRAFT,cur);flash('คัดลอกเป็น #'+cur.number+' (ยังไม่บันทึก)')};
+$('#btnSave').onclick=()=>{if($('#settings').classList.contains('open')&&sDraft){saveForm();return}save()};
+$('#btnList').onclick=()=>openDrawer(true);
+$('#btnClose').onclick=$('#scrim').onclick=()=>openDrawer(false);
+$('#search').oninput=renderList;
+$('#btnAddRow').onclick=()=>{cur.items.push({desc:'',qty:1,price:0});renderRows();calc();dirty();fit();
+  const ts=$('#rows').querySelectorAll('textarea');ts[ts.length-1].focus()};
+$('#btnPrint').onclick=()=>{toEditor();fit();const old=document.title;
+  document.title=`Invoice-${cur.number}${cur.customer.name?'-'+cur.customer.name:''}`;window.print();setTimeout(()=>document.title=old,500)};
+$('#btnExport').onclick=()=>{
+  const data={app:'invoice',version:3,exported:new Date().toISOString(),profile,invoices:load(KEY_LIST,[]),customers:db('customers'),issuers:db('issuers'),services:db('services')};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download=`invoice-backup-${todayISO()}.json`;a.click();URL.revokeObjectURL(a.href)};
+$('#btnImport').onclick=()=>$('#fileImport').click();
+$('#fileImport').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{
+    const data=JSON.parse(t),list=load(KEY_LIST,[]);let n=0;
+    (data.invoices||[]).forEach(x=>{const i=list.findIndex(y=>y.id===x.id);if(i>=0)list[i]=x;else list.push(x);n++});
+    store(KEY_LIST,list);if(data.profile){profile=data.profile;store(KEY_PROFILE,profile)}
+    ['customers','issuers','services'].forEach(t=>{if(!data[t])return;const a=db(t);
+      data[t].forEach(x=>{const i=a.findIndex(y=>y.id===x.id);if(i>=0)a[i]=x;else a.push(x)});
+      if(t==='issuers'&&a.filter(y=>y.isDefault).length>1){let seen=false;a.forEach(y=>{if(y.isDefault){if(seen)y.isDefault=false;seen=true}})}
+      dbSave(t,a)});
+    if(!(cur.issuer?.name||'').trim()){const iss=db('issuers'),d=iss.find(x=>x.isDefault)||iss[0];if(d){setIssuer(cur,d);fill();dirty()}}
+    refreshPickers();if($('#settings').classList.contains('open'))renderSettings();
+    flash(`นำเข้า ${n} รายการ`);openDrawer(true);
+  }catch{alert('ไฟล์ไม่ถูกต้อง')}e.target.value=''})};
+$('#btnSig').onclick=()=>$('#fileSig').click();
+$('#btnSigClear').onclick=()=>{cur.signature='';renderImages();dirty()};
+$('#fileSig').onchange=e=>{const f=e.target.files[0];if(f)readImage(f,500,d=>{cur.signature=d;renderImages();dirty()});e.target.value=''};
+$('#bankLogo').onclick=()=>$('#fileBankLogo').click();
+$('#fileBankLogo').onchange=e=>{const f=e.target.files[0];if(f)readImage(f,160,d=>{cur.bankLogo=d;renderImages();dirty()});e.target.value=''};
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('#btnSave').click()}
+  if(e.key==='Escape'){openDrawer(false);if($('#settings').classList.contains('open'))closeSettings()}});
+
+/* ---------- start ---------- */
+seedMaster();seedLogo();
+cur=normalize(load(KEY_DRAFT,null)||blankInvoice());
+setTimeout(()=>{if(!db('issuers').length&&!load(KEY_LIST,[]).length)openWelcome()},300);
+fill();
+if(document.fonts)document.fonts.ready.then(()=>{document.querySelectorAll('textarea.ed').forEach(autosize);fit()});
+</script>
+</body>
+</html>
