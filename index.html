@@ -397,6 +397,18 @@
   .srch .ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--gray)}
   .srch .search{width:100%;padding-left:36px !important}
   .sempty .ico{width:36px;height:36px;color:var(--gray2);display:block;margin:0 auto 10px;stroke-width:1.3}
+  .accs{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+  .accrow{display:grid;grid-template-columns:40px 1.3fr 1fr 1fr 1fr auto;gap:8px;align-items:center}
+  .accrow .lg{width:40px;height:40px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:var(--soft);color:var(--gray2)}
+  .accrow .lg img{width:100%;height:100%;object-fit:contain}
+  .accrow select{border:1px solid var(--line);border-radius:10px;padding:10px 10px;font:inherit;font-size:13px;font-weight:300;background:#fff;min-width:0;outline:none}
+  .accrow input{min-width:0;padding:10px 11px !important;font-size:13px !important}
+  .accrow .btn{padding:8px 10px}
+  .accempty{font-size:12px;color:var(--gray);padding:4px 0}
+  .lhint{margin-left:8px;font-size:11px;color:var(--gray);font-weight:300}
+  .sform.locked .accrow select{background:var(--soft);border-color:transparent;color:var(--ink);opacity:1;appearance:none}
+  .pay .lbl .accpick{display:block;margin:1.5mm 0 .5mm;text-transform:none;letter-spacing:0}
+  .pay .lbl .accpick[hidden]{display:none}
   .imgbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .sform .grid>*{min-width:0}
   .imgbox .pv{width:140px;height:64px;border:1px dashed var(--gray2);border-radius:10px;display:grid;place-items:center;overflow:hidden;color:var(--gray);font-size:11px;background:#fff}
@@ -992,7 +1004,7 @@
   <!-- ===== Payment & signatures ===== -->
   <section class="bottom">
     <div class="pay">
-      <div class="lbl"><i data-i="bank"></i>ช่องทางการชำระเงิน · <span class="en">Payment</span></div>
+      <div class="lbl"><i data-i="bank"></i>ช่องทางการชำระเงิน · <span class="en">Payment</span><span class="accpick no-print" id="accWrap" hidden><select class="pick no-print" id="pickAcc" title="เลือกบัญชีรับเงิน"></select></span></div>
       <div class="row">
         <div class="bank-logo" id="bankLogo" title="คลิกเพื่อใส่โลโก้ธนาคาร"></div>
         <div class="bk">
@@ -2501,7 +2513,7 @@ const SCHEMA={
     sub:x=>[x.contact,(x.addr||'').split('\n')[0]].filter(Boolean).join(' · ')},
   issuers:{key:KEY_ISS,one:'ผู้ออกเอกสาร',desc:'ข้อมูลผู้ออกเอกสาร บัญชีรับเงิน และลายเซ็น (ตั้งค่าเริ่มต้นไว้หนึ่งรายการสำหรับใบใหม่)',
     fields:[['name','ชื่อผู้ออกเอกสาร / บริษัท','text',1],['addr','ที่อยู่','textarea',1],['tax','เลขผู้เสียภาษี'],['phone','เบอร์โทร'],['email','อีเมล'],['signName','ชื่อผู้ลงนาม (ใต้ลายเซ็น)'],
-      ['#','บัญชีรับเงิน · PAYMENT'],['bankName','ธนาคาร','bank'],['accNo','เลขที่บัญชี'],['accName','ชื่อบัญชี'],['promptpay','พร้อมเพย์ (เบอร์มือถือ หรือเลข 13 หลัก)'],
+      ['#','บัญชีรับเงิน · PAYMENT'],['bankName','ธนาคาร','bank'],['accNo','เลขที่บัญชี'],['accName','ชื่อบัญชี'],['promptpay','พร้อมเพย์ (เบอร์มือถือ หรือเลข 13 หลัก)'],['accounts','บัญชีเพิ่มเติม','accounts',1],
       ['#','รูปภาพ · IMAGES'],['signature','ลายเซ็น','image'],['bankLogo','โลโก้ธนาคาร (จากคลังโลโก้)','banklogo'],
       ['isDefault','ใช้เป็นค่าเริ่มต้นเมื่อสร้างใบใหม่','check',1]],
     sub:x=>[x.bankName,x.accNo].filter(Boolean).join(' · ')},
@@ -2515,8 +2527,19 @@ const SEC_ICON={'บัญชีรับเงิน · PAYMENT':'bank','รู
 const db=t=>load(SCHEMA[t].key,[]);
 const dbSave=(t,a)=>store(SCHEMA[t].key,a);
 
+/* An issuer's accounts: the main one from the form, then any extra ones. */
+function issAccounts(x){
+  if(!x)return[];
+  const main={id:'main',bankName:x.bankName||'',accNo:x.accNo||'',accName:x.accName||'',promptpay:x.promptpay||'',bankLogo:x.bankLogo||''};
+  return [main,...(x.accounts||[]).filter(a=>a&&(a.accNo||a.bankName))];
+}
+function setAccount(inv,a){
+  inv.accId=a.id;inv.bank={name:a.bankName||'',accNo:a.accNo||'',accName:a.accName||''};
+  inv.promptpay=a.promptpay||'';inv.bankLogo=a.bankLogo||'';
+}
+const accLabel=a=>[String(a.bankName||'').replace(/^ธนาคาร/,''),a.accNo].filter(Boolean).join(' · ')||'บัญชี';
 function setIssuer(inv,x){
-  inv.issuerId=x.id;
+  inv.issuerId=x.id;inv.accId='main';
   inv.issuer={name:x.name||'',addr:x.addr||'',tax:x.tax||'',phone:x.phone||'',email:x.email||'',signName:x.signName||''};
   inv.bank={name:x.bankName||'',accNo:x.accNo||'',accName:x.accName||''};
   inv.signature=x.signature||'';inv.bankLogo=x.bankLogo||'';inv.promptpay=x.promptpay||'';
@@ -2558,6 +2581,10 @@ function refreshPickers(){
     cus.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')+'<option value="__manage">⚙ จัดการรายชื่อลูกค้า…</option>';
   $('#pickService').innerHTML=`<option value="">＋ เลือกจากรายการสินค้า / บริการ</option>`+
     srv.map(x=>`<option value="${x.id}">${esc(String(x.name).split('\n')[0].slice(0,60))} — ${money(x.price)}</option>`).join('')+'<option value="__manage">⚙ จัดการรายการสินค้า / บริการ…</option>';
+  const accs=issAccounts(iss.find(x=>x.id===issId));
+  $('#accWrap').hidden=accs.length<2;
+  $('#pickAcc').innerHTML=accs.map(a=>`<option value="${a.id}">${esc(accLabel(a))}</option>`).join('');
+  $('#pickAcc').value=(accs.find(a=>a.id===cur.accId)||accs.find(a=>a.accNo&&a.accNo===cur.bank?.accNo)||accs[0]||{}).id||'';
   $('#pickIssuer').value=issId;$('#pickCustomer').value=cusId;$('#pickService').value='';window.DD&&DD.forEach(f=>f());
 }
 function onPick(sel,tab,fn){
@@ -2567,6 +2594,8 @@ function onPick(sel,tab,fn){
     const x=db(tab).find(y=>y.id===v);if(x)fn(x);
   });
 }
+$('#pickAcc').addEventListener('change',()=>{const x=db('issuers').find(y=>y.id===cur.issuerId);const a=issAccounts(x).find(y=>y.id===$('#pickAcc').value);
+  if(!a)return;setAccount(cur,a);fill();dirty();play($('.pay'),'glow');flash('ใช้บัญชี · '+accLabel(a))});
 onPick($('#pickIssuer'),'issuers',x=>{setIssuer(cur,x);fill();dirty();play($('.issuer'),'glow');stagger($('.issuer .meta').children,0,45);flash('ใช้ข้อมูลผู้ออก · '+x.name)});
 onPick($('#pickCustomer'),'customers',x=>{setCustomer(cur,x);fill();dirty();play($('.billto'),'glow');stagger([$('.billto .cname'),$('.billto .addr'),...$('.billto .grid').children],0,45);flash('ใช้ข้อมูลลูกค้า · '+x.name)});
 onPick($('#pickService'),'services',x=>{
@@ -2627,6 +2656,8 @@ function renderForm(){
     else if(type==='bank'){const opts=[...BANKS];if(v&&!opts.some(b=>bankKey(b)===bankKey(v)))opts.push(v);
       h+=`<div class="f"><label>${label}</label><select data-k="bankName" class="banksel">${opts.map(b=>`<option value="${esc(b)}" ${bankKey(b)===bankKey(v)?'selected':''}>${esc(b)}</option>`).join('')}<option value="__other">อื่น ๆ (พิมพ์ชื่อเอง)…</option></select>
         <div class="inp bank-other" hidden>${ic('bank')}<input class="bank-other-in" placeholder="พิมพ์ชื่อธนาคาร"></div></div>`}
+    else if(type==='accounts')h+=`<div class="f full"><label>${ic('bank')}${label}<span class="lhint">เลือกได้ตอนทำเอกสาร</span></label><div class="accs" id="accs"></div>
+        <button class="btn" id="accAdd">${ic('plus')}เพิ่มบัญชี</button></div>`;
     else if(type==='banklogo')h+=`<div class="f"><label>${ic('image')}${label}</label><div class="imgbox"><div class="pv sq" id="libPv"></div></div><div class="hint2" id="libHint"></div></div>`;
     else if(type==='image')h+=`<div class="f"><label>${ic(FIELD_ICON[k])}${label}</label><div class="imgbox"><div class="pv" data-img="${k}">${v?`<img src="${v}">`:'ไม่มีรูป'}</div>
         ${k==='signature'?`<button class="btn" data-draw="${k}">${ic('pen')}เขียนลายเซ็น</button>`:''}<button class="btn" data-up="${k}">${ic('upload')}อัปโหลด</button><button class="btn danger" data-clr="${k}">${ic('trash')}ลบ</button></div></div>`;
@@ -2651,6 +2682,26 @@ function renderForm(){
       else{bs.dataset.k='bankName';delete oi.dataset.k;oth.hidden=true}sDraft.bankLogo='';upd()});
     oi.addEventListener('input',upd);
     upd();sForm_upd=upd;sForm_bank=curBank;
+  }
+  const accBox=$('#accs');
+  if(accBox){
+    sDraft.accounts=(sDraft.accounts||[]).map(a=>({...a}));
+    const drawAcc=()=>{
+      accBox.innerHTML=sDraft.accounts.length?sDraft.accounts.map((a,i)=>{const opts=[...BANKS];if(a.bankName&&!opts.includes(a.bankName))opts.push(a.bankName);
+        return `<div class="accrow" data-i="${i}"><div class="lg">${bankLogoFor(a.bankName)?`<img src="${bankLogoFor(a.bankName)}">`:ic('bank')}</div>
+        <select data-a="bankName">${opts.map(b=>`<option ${b===a.bankName?'selected':''}>${esc(b)}</option>`).join('')}</select>
+        <input data-a="accNo" placeholder="เลขที่บัญชี" value="${esc(a.accNo||'')}"><input data-a="accName" placeholder="ชื่อบัญชี" value="${esc(a.accName||'')}">
+        <input data-a="promptpay" placeholder="พร้อมเพย์ (ถ้ามี)" value="${esc(a.promptpay||'')}">
+        <button class="btn danger" data-del="${i}" title="ลบบัญชีนี้">${ic('trash')}</button></div>`}).join('')
+        :`<div class="accempty">ยังไม่มีบัญชีเพิ่มเติม</div>`;
+      accBox.querySelectorAll('.accrow').forEach(r=>{const a=sDraft.accounts[+r.dataset.i];
+        r.querySelectorAll('[data-a]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{a[el.dataset.a]=el.value.trim();
+          if(el.tagName==='SELECT'){const lg=bankLogoFor(el.value);r.querySelector('.lg').innerHTML=lg?`<img src="${lg}">`:ic('bank')}}));
+        r.querySelector('[data-del]').onclick=()=>{sDraft.accounts.splice(+r.dataset.i,1);drawAcc()}});
+      if($('#sForm').classList.contains('locked'))accBox.querySelectorAll('input,select').forEach(el=>el.disabled=true);
+    };
+    drawAcc();
+    $('#accAdd').onclick=()=>{sDraft.accounts.push({id:uid(),bankName:BANKS[0],accNo:'',accName:sDraft.accName||'',promptpay:''});drawAcc();accBox.querySelector('.accrow:last-child [data-a=accNo]')?.focus()};
   }
   $('#sForm').querySelectorAll('[data-draw]').forEach(b=>b.onclick=()=>drawSignature(d=>{const k=b.dataset.draw;sDraft[k]=d;$(`[data-img=${k}]`).innerHTML=`<img src="${d}">`}));
   $('#sForm').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{sImgKey=b.dataset.up;$('#sFile').click()});
@@ -2962,7 +3013,7 @@ function ddOpen(sel,btn){
 document.addEventListener('click',e=>{if(ddCur&&!ddCur.pop.contains(e.target))ddClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ddCur){e.stopPropagation();ddClose()}},true);
 addEventListener('resize',ddClose);document.addEventListener('scroll',e=>{if(ddCur&&!ddCur.pop.contains(e.target))ddClose()},true);
-['pickIssuer','pickCustomer','pickService'].forEach(id=>makeDD($('#'+id)));
+['pickIssuer','pickCustomer','pickService','pickAcc'].forEach(id=>makeDD($('#'+id)));
 makeDD($('#fMonth'),{big:true,icon:'calendar'});makeDD($('#fCus'),{big:true,icon:'building'});
 $('#reClose').onclick=()=>$('#reModal').hidden=true;
 $('#reModal').onclick=e=>{if(e.target.id==='reModal')$('#reModal').hidden=true};
@@ -3271,18 +3322,33 @@ function certClose(){
 window.addEventListener('pagehide',()=>{cpPages=[]});
 
 /* ---------- loading images (local only) ---------- */
+/* Chrome and Firefox can't open HEIC (iPhone / Mac photos): convert with heic2any, loaded only when needed. */
+let cpHeicLib=null;
+const cpLoadHeic=()=>cpHeicLib??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='assets/heic2any.min.js';s.onload=()=>ok(window.heic2any);s.onerror=()=>{cpHeicLib=null;no(new Error('heic2any'))};document.head.appendChild(s)});
+const cpIsHeic=f=>/hei[cf]/i.test(f.type)||/\.hei[cf]$/i.test(f.name);
+async function cpDecode(f){
+  try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch{}
+  try{return await cpImgFallback(f)}catch{}
+  if(!cpIsHeic(f))throw new Error('decode');
+  flash('กำลังแปลงไฟล์ HEIC…');
+  const h=await cpLoadHeic();let out=await h({blob:f,toType:'image/jpeg',quality:.92});if(Array.isArray(out))out=out[0];
+  return await createImageBitmap(out);
+}
 async function cpAddFiles(files){
   const list=[...files].filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
-  if(!list.length)return;
+  if(!list.length){flash('ไฟล์นี้ไม่ใช่รูปภาพ');return}
+  const before=cpPages.length,bad=[];
   for(const f of list){
     try{
-      const bmp=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(()=>cpImgFallback(f));
+      const bmp=await cpDecode(f);
       const s=Math.min(1,4000/Math.max(bmp.width,bmp.height)),rc=document.createElement('canvas');
       rc.width=Math.round(bmp.width*s);rc.height=Math.round(bmp.height*s);
       const g=rc.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(bmp,0,0,rc.width,rc.height);bmp.close&&bmp.close();
       cpPages.push({rc,gray:null,q:cpInset(),type:cp.type,stamps:null,seed:Math.random()*1e9|0,cache:null});
-    }catch(e){console.error(e);flash('เปิดรูปไม่สำเร็จ: '+f.name)}
+    }catch(e){console.error(e);bad.push(f.name||'รูป')}
   }
+  if(cpPages.length===before){flash('เปิดรูปไม่สำเร็จ: '+bad.join(', '));return}
+  if(bad.length)setTimeout(()=>flash('เปิดไม่ได้ '+bad.length+' ไฟล์: '+bad.join(', ')),1600);
   cpCur=cpPages.length-1;cpSel=0;cpSync();cpRender();flash('✓ เพิ่มรูปแล้ว · '+cpPages.length+' หน้า');
 }
 function cpImgFallback(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('decode'))};i.src=u})}
