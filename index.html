@@ -589,6 +589,45 @@
   .toast.err .tdot{background:#ff7a8a;box-shadow:0 0 0 4px rgba(255,122,138,.22)}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+  /* ================= ปฏิทินรับเงิน (payment calendar) ================= */
+  .pc-body{flex:1;display:grid;grid-template-columns:1fr 360px;min-height:0}
+  .pc-main{overflow:auto;padding:16px 20px 30px;display:flex;flex-direction:column;min-height:0}
+  .pc-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .pc-k{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff}
+  .pc-k span{display:block;font-size:11.5px;color:var(--gray)}.pc-k b{display:block;font-size:19px;font-weight:500;margin-top:2px;font-variant-numeric:tabular-nums}
+  .pc-k small{font-size:11px;color:var(--gray)}
+  .pc-k.due b{color:var(--purple)}.pc-k.ok b{color:#2e7d4f}.pc-k.late b{color:#b2233a}
+  .pc-head{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font-size:11.5px;color:var(--gray);padding:0 2px 6px}
+  .pc-head span{padding-left:6px}
+  .pc-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:minmax(92px,1fr);gap:6px;flex:1}
+  .pc-d{border:1px solid var(--line);border-radius:12px;padding:6px;background:#fff;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden}
+  .pc-d:hover{border-color:#cdb9ee}.pc-d.out{background:#fafafb;opacity:.55}.pc-d.sel{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}
+  .pc-d .n{font-size:12px;color:var(--ink2);display:flex;justify-content:space-between;align-items:center}
+  .pc-d.today .n b{background:var(--purple);color:#fff;border-radius:999px;padding:0 7px;font-weight:500}
+  .pc-d .n b{font-weight:400}.pc-d .n i{font-style:normal;font-size:11px;color:var(--purple);font-weight:500}
+  .pc-c{font-size:11px;line-height:1.25;border-radius:7px;padding:3px 7px;background:var(--psoft);color:#4a2378;display:flex;flex-direction:column;min-width:0}
+  .pc-c .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-c .am{flex:none;font-weight:500;font-variant-numeric:tabular-nums}
+  .pc-c.ok{background:#e3f5ea;color:#2e7d4f;text-decoration:line-through;text-decoration-color:rgba(46,125,79,.4)}
+  .pc-c.late{background:#fdecec;color:#b2233a}
+  .pc-more{font-size:10.5px;color:var(--gray);padding-left:4px}
+  .pc-side{border-left:1px solid var(--line);background:#fcfcfd;display:flex;flex-direction:column;min-height:0}
+  .pc-sh{padding:16px 18px 8px}.pc-sh b{display:block;font-weight:500;font-size:15px}.pc-sh span{font-size:12px;color:var(--gray)}
+  .pc-list{overflow:auto;padding:4px 12px 30px}
+  .pc-it{display:grid;grid-template-columns:38px 1fr auto;gap:2px 10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:8px}
+  .pc-it .av{grid-row:span 2;width:38px;height:38px;border-radius:11px;background:var(--psoft);color:var(--purple);display:grid;place-items:center;font-weight:500;overflow:hidden}
+  .pc-it .av.lg{background:#fff;border:1px solid var(--line)}
+  .pc-it .t{font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pc-it .a{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+  .pc-it .s{font-size:11.5px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pc-it .st{font-size:11px;text-align:right;white-space:nowrap}.pc-it .st.late{color:#b2233a}.pc-it .st.ok{color:#2e7d4f}.pc-it .st.due{color:var(--purple)}
+  .pc-it .ac{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+  .pc-it .ac .btn{padding:5px 12px;font-size:12px}
+  .pc-it.paid{background:#f7fbf8}.pc-it.paid .a{color:#2e7d4f}
+  .btn.okb{color:#2e7d4f;border-color:#bfe3cc}.btn.okb:hover{background:#e3f5ea}
+  .pc-empty{color:var(--gray);font-size:12.5px;text-align:center;padding:30px 10px}
+  .card .pbadge{display:inline-block;font-size:10.5px;font-weight:500;color:#2e7d4f;background:#e3f5ea;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+  @media (max-width:1100px){.pc-body{grid-template-columns:1fr}.pc-side{border-left:0;border-top:1px solid var(--line)}.pc-sum{grid-template-columns:repeat(2,1fr)}}
+
   /* ================= สำเนาถูกต้อง (certified copy) ================= */
   .cert{position:fixed;top:0;right:0;bottom:0;left:var(--sw);transition:left .22s ease;background:#fff;z-index:40;display:flex;flex-direction:column}
   .cert .docbar{position:static}
@@ -763,6 +802,7 @@
   <div class="grp">เมนู</div>
   <button class="nav on" id="btnEditor" title="ใบแจ้งหนี้"><i data-i="file"></i><span>ใบแจ้งหนี้</span></button>
   <button class="nav" id="btnList" title="รายการที่บันทึก"><i data-i="folder"></i><span>รายการที่บันทึก</span></button>
+  <button class="nav" id="btnCal" title="ปฏิทินรับเงิน"><i data-i="calendar"></i><span>ปฏิทินรับเงิน</span></button>
   <button class="nav" id="btnSettings" title="ตั้งค่าข้อมูล"><i data-i="sliders"></i><span>ตั้งค่าข้อมูล</span></button>
   <div class="grp">เครื่องมือเสริม</div>
   <button class="nav" id="btnCert" title="สำเนาถูกต้อง"><i data-i="stamp"></i><span>สำเนาถูกต้อง</span></button>
@@ -834,6 +874,28 @@
     <div class="sform" id="sForm"></div>
   </div>
   <input type="file" id="sFile" accept="image/*" hidden>
+</section>
+
+<section class="cert calp" id="calp" hidden>
+  <div class="docbar">
+    <div class="db-l">
+      <div class="db-title"><b>ปฏิทินรับเงิน</b><span class="db-cus" id="pcSub"></span></div>
+      <div class="autoinfo"><span class="dot on"></span><span>ตามวันครบกำหนดชำระของแต่ละบิล · ไม่รวมบิลที่ยกเลิก</span></div>
+    </div>
+    <div class="db-r">
+      <button class="btn" id="pcPrev" title="เดือนก่อน"><i data-i="back"></i></button>
+      <button class="btn" id="pcToday">วันนี้</button>
+      <button class="btn" id="pcNext" title="เดือนถัดไป"><i data-i="arrowr"></i></button>
+    </div>
+  </div>
+  <div class="pc-body">
+    <div class="pc-main">
+      <div class="pc-sum" id="pcSum"></div>
+      <div class="pc-head"><span>อา.</span><span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span><span>ส.</span></div>
+      <div class="pc-grid" id="pcGrid"></div>
+    </div>
+    <aside class="pc-side"><div class="pc-sh"><b id="pcDayT"></b><span id="pcDayS"></span></div><div class="pc-list" id="pcList"></div></aside>
+  </div>
 </section>
 
 <section class="cert" id="cert" hidden>
@@ -2659,12 +2721,74 @@ $('#btnSaveCus').onclick=()=>{
   dbSave('customers',arr);cur.customerId=x.id;dirty();refreshPickers();flash('✓ บันทึกลูกค้าลงรายชื่อแล้ว');
 };
 
+/* ----- payment calendar: saved bills by due date (void bills left out), mark as paid ----- */
+let clOpen=false,clYM=todayISO().slice(0,7),clDay=null;
+function calOpen(){
+  if(typeof certClose==='function')certClose();if($('#settings').classList.contains('open'))closeSettings();openDrawer(false);
+  clOpen=true;$('#calp').hidden=false;setNav('btnCal');clDay=null;calRender();
+}
+function calClose(){if(!clOpen)return;clOpen=false;$('#calp').hidden=true;setNav('btnEditor')}
+const clDue=x=>x.due||x.date||'';
+function clState(x,today){return x.paid?'ok':clDue(x)<today?'late':'due'}
+function clLogo(name){return db('customers').find(c=>c.name===name)?.logo||''}
+function calRender(){
+  const all=load(KEY_LIST,[]).filter(x=>!x.void&&clDue(x)),today=todayISO();
+  const [Y,M]=clYM.split('-').map(Number),first=new Date(Y,M-1,1),start=new Date(Y,M-1,1-first.getDay());
+  const inMonth=all.filter(x=>clDue(x).slice(0,7)===clYM);
+  const sum=(a)=>a.reduce((t,x)=>t+(+x.total||0),0);
+  const due=inMonth.filter(x=>!x.paid),paid=inMonth.filter(x=>x.paid),late=all.filter(x=>!x.paid&&clDue(x)<today);
+  $('#pcSub').textContent=monthName(clYM);
+  $('#pcSum').innerHTML=`<div class="pc-k"><span>ทั้งหมดเดือนนี้</span><b>${money(sum(inMonth))}</b><small>${inMonth.length} บิล</small></div>
+    <div class="pc-k due"><span>รอรับเงิน</span><b>${money(sum(due))}</b><small>${due.length} บิล</small></div>
+    <div class="pc-k ok"><span>รับเงินแล้ว</span><b>${money(sum(paid))}</b><small>${paid.length} บิล</small></div>
+    <div class="pc-k late"><span>เกินกำหนด (ทุกเดือน)</span><b>${money(sum(late))}</b><small>${late.length} บิล</small></div>`;
+  const by={};all.forEach(x=>(by[clDue(x)]??=[]).push(x));
+  let h='';
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),xs=(by[k]||[]).sort((a,b)=>(+b.total||0)-(+a.total||0));
+    if(i>=35&&d.getMonth()!==M-1)break;
+    const tot=sum(xs.filter(x=>!x.paid));
+    h+=`<div class="pc-d${d.getMonth()!==M-1?' out':''}${k===today?' today':''}${k===clDay?' sel':''}" data-d="${k}"><div class="n"><b>${d.getDate()}</b>${tot?`<i>${money(tot).replace(/\.00$/,'')}</i>`:''}</div>`+
+      xs.slice(0,3).map(x=>`<div class="pc-c ${clState(x,today)}" title="${esc((x.customer?.name||'—')+' · #'+x.number+' · '+money(x.total))}"><span class="nm">${esc(x.customer?.name||'—')}</span><span class="am">${money(x.total).replace(/\.00$/,'')}</span></div>`).join('')+
+      (xs.length>3?`<div class="pc-more">+${xs.length-3} บิล</div>`:'')+'</div>';
+  }
+  $('#pcGrid').innerHTML=h;
+  $('#pcGrid').querySelectorAll('.pc-d').forEach(el=>el.onclick=()=>{const k=el.dataset.d;clDay=clDay===k?null:k;if(k.slice(0,7)!==clYM&&clDay){clYM=k.slice(0,7)}calRender()});
+  // side list: the selected day, or the whole month (late first, then by date)
+  const list=(clDay?(by[clDay]||[]):inMonth).slice().sort((a,b)=>(!!a.paid-!!b.paid)||clDue(a).localeCompare(clDue(b)));
+  $('#pcDayT').textContent=clDay?thaiDate(clDay):'ทุกบิลใน'+monthName(clYM);
+  $('#pcDayS').textContent=list.length?`${list.length} บิล · รอรับ ${money(sum(list.filter(x=>!x.paid)))} บาท`:'';
+  const box=$('#pcList');box.innerHTML=list.length?'':`<div class="pc-empty">${clDay?'ไม่มีบิลครบกำหนดวันนี้':'ยังไม่มีบิลครบกำหนดเดือนนี้'}<br>บิลจะขึ้นตามวันครบกำหนดชำระที่ตั้งไว้ในใบ</div>`;
+  list.forEach(x=>{
+    const st=clState(x,today),n=x.customer?.name||'—',lg=clLogo(n),days=Math.round((new Date(clDue(x)+'T00:00:00')-new Date(today+'T00:00:00'))/864e5);
+    const stT=st==='ok'?'รับแล้ว '+(x.paid.at?thaiDate(x.paid.at):''):st==='late'?`เกินกำหนด ${-days} วัน`:days===0?'ครบกำหนดวันนี้':`อีก ${days} วัน`;
+    const el=document.createElement('div');el.className='pc-it'+(x.paid?' paid':'');
+    el.innerHTML=`<div class="av${lg?' lg':''}">${lg?`<img src="${lg}" alt="">`:esc([...n][0]||'?')}</div><div class="t"></div><div class="a">${money(x.total)}</div>
+      <div class="s"></div><div class="st ${st}">${stT}</div>
+      <div class="ac"><button class="btn" data-a="open">${ic('file')}เปิดบิล</button><button class="btn ${x.paid?'':'okb'}" data-a="paid">${x.paid?'ยังไม่ได้รับ':ic('check')+'รับเงินแล้ว'}</button></div>`;
+    el.querySelector('.t').textContent=n;el.querySelector('.s').textContent='#'+x.number+' · ครบกำหนด '+thaiDate(clDue(x));
+    el.querySelector('[data-a=open]').onclick=()=>{calClose();cur=normalize(structuredClone(x));fill();store(KEY_DRAFT,cur);flash('เปิด #'+x.number)};
+    el.querySelector('[data-a=paid]').onclick=()=>clSetPaid(x.id,!x.paid);
+    box.appendChild(el);
+  });
+}
+function clSetPaid(id,on){
+  const list=load(KEY_LIST,[]),x=list.find(y=>y.id===id);if(!x)return;
+  if(on)x.paid={at:todayISO()};else delete x.paid;x.updated=Date.now();store(KEY_LIST,list);
+  if(cur&&cur.id===id){if(on)cur.paid=x.paid;else delete cur.paid;store(KEY_DRAFT,cur)}
+  calRender();flash(on?'✓ บันทึกว่ารับเงิน #'+x.number+' แล้ว':'ยกเลิกสถานะรับเงิน #'+x.number);
+}
+$('#btnCal').onclick=calOpen;
+$('#pcPrev').onclick=()=>{const[y,m]=clYM.split('-').map(Number);clYM=iso(new Date(y,m-2,1)).slice(0,7);clDay=null;calRender()};
+$('#pcNext').onclick=()=>{const[y,m]=clYM.split('-').map(Number);clYM=iso(new Date(y,m,1)).slice(0,7);clDay=null;calRender()};
+$('#pcToday').onclick=()=>{clYM=todayISO().slice(0,7);clDay=todayISO();calRender()};
+
 /* ----- settings screen ----- */
 let sTab='customers',sSel=null,sDraft=null,sImgKey=null,sEdit=false;
 function setNav(id){document.querySelectorAll('.side .nav:not(.sm)').forEach(b=>b.classList.toggle('on',b.id===id))}
-function openSettings(tab){if(typeof certClose==='function')certClose();sTab=tab||sTab;sSel=null;$('#settings').classList.add('open');setNav('btnSettings');renderSettings()}
+function openSettings(tab){if(typeof certClose==='function')certClose();calClose();sTab=tab||sTab;sSel=null;$('#settings').classList.add('open');setNav('btnSettings');renderSettings()}
 function closeSettings(){_sOpen=false;$('#settings').classList.remove('open');setNav('btnEditor');refreshPickers()}
-const toEditor=()=>{if(typeof certClose==='function')certClose();if($('#settings').classList.contains('open'))closeSettings()};
+const toEditor=()=>{if(typeof certClose==='function')certClose();calClose();if($('#settings').classList.contains('open'))closeSettings()};
 let _sTab=null,_sSel=null,_sOpen=false;
 function renderSettings(){
   document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===sTab);const t=b.dataset.t;
@@ -2990,7 +3114,7 @@ async function save(){
       clearTimeout(save.t);save.t=setTimeout(()=>{b.classList.remove('saved');sp.textContent='บันทึก'},1600)},RM.matches?0:380)}
   else b.classList.remove('saving');
 }
-function openDrawer(o){$('#drawer').classList.toggle('open',o);$('#scrim').classList.toggle('open',o);setNav(o?'btnList':($('#settings').classList.contains('open')?'btnSettings':(window.cpOpen?'btnCert':'btnEditor')));if(o){renderList();stagger([$('#drawer .filters'),$('#stat'),...$('#list').children].slice(0,18),120,35);$('#search').focus()}}
+function openDrawer(o){$('#drawer').classList.toggle('open',o);$('#scrim').classList.toggle('open',o);setNav(o?'btnList':($('#settings').classList.contains('open')?'btnSettings':(window.cpOpen?'btnCert':(clOpen?'btnCal':'btnEditor'))));if(o){renderList();stagger([$('#drawer .filters'),$('#stat'),...$('#list').children].slice(0,18),120,35);$('#search').focus()}}
 const ymOf=d=>(d||'').slice(0,7);
 function reissue(x){
   const d=todayISO(),gap=Math.max(1,Math.round((new Date(x.due+'T00:00:00')-new Date(x.date+'T00:00:00'))/864e5)||7);
@@ -3123,6 +3247,7 @@ function renderList(){
     const c=document.createElement('div');c.className='card'+(x.void?' void':'');
     c.innerHTML=`<div class="no"></div><div class="amt">${money(x.total)}</div><div class="cus"></div><div class="dt">${thaiDate(x.date)}</div>${x.void&&x.void.reason?'<div class="vr"></div>':''}<div class="cacts"><button class="rx">${ic('repeat')}ออกซ้ำ</button><button class="vd">${x.void?'กู้คืน':'ยกเลิกบิล'}</button><button class="x">ลบ</button></div>`;
     c.querySelector('.no').textContent='#'+x.number;
+    if(x.paid&&!x.void)c.querySelector('.no').insertAdjacentHTML('beforeend','<span class="pbadge">รับเงินแล้ว</span>');
     if(x.void){c.querySelector('.no').insertAdjacentHTML('beforeend','<span class="vbadge">ยกเลิก</span>');const r=c.querySelector('.vr');if(r)r.textContent='เหตุผล: '+x.void.reason}
     c.querySelector('.vd').onclick=e=>{e.stopPropagation();setVoid(x.id,!x.void)};
     c.querySelector('.cus').textContent=x.customer?.name||'—';
@@ -3381,6 +3506,7 @@ const cpPage=()=>cpPages[cpCur];
 
 /* ---------- open / close ---------- */
 function certOpen(){
+  calClose();
   if(typeof closeSettings==='function'&&$('#settings').classList.contains('open'))closeSettings();
   openDrawer(false);cpOpen=true;$('#cert').hidden=false;setNav('btnCert');cpIssuers();cpSync();cpRender();
   if(!RM.matches)stagger($('#cert .cp-ctl').children,60,35);
