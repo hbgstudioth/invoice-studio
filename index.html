@@ -158,6 +158,15 @@
   .card .rx .ico{width:12px;height:12px}
   .card .x{font-size:11px;color:#b23;background:none;border:0;cursor:pointer;padding:2px 0}
   .empty{color:var(--gray);text-align:center;padding:40px 0;font-size:13px}
+  .card .vd{font-size:11px;color:#b2233a;background:none;border:0;cursor:pointer;padding:2px 0}
+  .card.void .no,.card.void .cus{color:var(--gray)}.card.void .amt{color:var(--gray);text-decoration:line-through}
+  .vbadge{display:inline-block;font-size:10.5px;font-weight:500;color:#b2233a;background:#fdecec;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+  .card .vr{grid-column:1/-1;font-size:11.5px;color:#b2233a}
+  .voidmark{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-24deg);z-index:6;pointer-events:none;text-align:center;
+    color:rgba(200,30,50,.78);border:5px double rgba(200,30,50,.7);border-radius:14px;padding:10px 36px 12px;font-family:Prompt,sans-serif;font-weight:600;font-size:64px;line-height:1.1;letter-spacing:.04em;background:rgba(255,255,255,.35)}
+  .voidmark small{display:block;font-size:15px;font-weight:500;letter-spacing:.02em;margin-top:2px}
+  .voidtag{display:inline-flex;align-items:center;font-size:11.5px;color:#b2233a;background:#fdecec;border-radius:999px;padding:2px 10px;margin-left:8px;font-weight:500}
+  #btnVoid.on{color:#b2233a}
   .scrim{position:fixed;inset:0;background:rgba(18,18,20,.25);z-index:55;opacity:0;pointer-events:none;transition:.2s}
   .scrim.open{opacity:1;pointer-events:auto}
 
@@ -919,17 +928,18 @@
 <main class="main">
 <div class="docbar no-print" id="docbar">
   <div class="db-l">
-    <div class="db-title">ใบเลขที่ <b data-show="number"></b><span class="db-cus" data-show="customer.name"></span></div>
+    <div class="db-title">ใบเลขที่ <b data-show="number"></b><span class="voidtag" id="voidTag" hidden>ยกเลิกแล้ว</span><span class="db-cus" data-show="customer.name"></span></div>
     <div class="autoinfo" id="autoInfo"><span class="dot off"></span><span>บันทึกอัตโนมัติเปิดอยู่</span></div>
   </div>
   <div class="db-r">
+    <button class="btn" id="btnVoid" title="ยกเลิกบิลนี้ (เก็บเลขที่ไว้ ไม่ลบ)" hidden><i data-i="ban"></i><span>ยกเลิกบิล</span></button>
     <button class="btn" id="btnDup" title="คัดลอกเป็นใบใหม่"><i data-i="copy"></i>คัดลอกเป็นใบใหม่</button>
     <button class="btn" id="btnSave" title="บันทึก (Ctrl+S)"><i data-i="save"></i><span>บันทึก</span></button>
     <button class="btn dark" id="btnPrint" title="พิมพ์ / PDF"><i data-i="printer"></i>พิมพ์ / PDF</button>
   </div>
 </div>
 <div class="stage">
-<div class="sheet" id="sheet"><div class="inner" id="inner">
+<div class="sheet" id="sheet"><div class="voidmark" id="voidMark" hidden>ยกเลิก<small></small></div><div class="inner" id="inner">
 
   <!-- ===== Header ===== -->
   <section class="top">
@@ -1087,6 +1097,7 @@ const ICONS={
   save:'<path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
   printer:'<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
   back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
@@ -2822,9 +2833,29 @@ function fill(){
     else if(el.dataset.f==='discount')el.value=Number(v)?v:'';
     else el.value=v??'';
   });
-  renderRows();renderImages();shows();calc();refreshPickers();
+  renderRows();renderImages();shows();calc();refreshPickers();voidUI();
   document.querySelectorAll('textarea.ed').forEach(autosize);fit();
 }
+/* ---------- cancelled (void) bills: kept with their number, marked, left out of totals ---------- */
+function voidUI(){
+  const v=cur&&cur.void,saved=!!(cur&&load(KEY_LIST,[]).some(x=>x.id===cur.id));
+  $('#voidMark').hidden=!v;$('#voidTag').hidden=!v;
+  if(v)$('#voidMark small').textContent=['VOID',thaiDate(v.at),v.reason].filter(Boolean).join(' · ');
+  const b=$('#btnVoid');b.hidden=!saved;b.classList.toggle('on',!!v);
+  b.querySelector('span').textContent=v?'กู้คืนบิล':'ยกเลิกบิล';b.title=v?'กู้คืนบิลที่ยกเลิก':'ยกเลิกบิลนี้ (เก็บเลขที่ไว้ ไม่ลบ)';
+  b.innerHTML=ic(v?'repeat':'ban')+b.querySelector('span').outerHTML;
+}
+async function setVoid(id,on){
+  const list=load(KEY_LIST,[]),x=list.find(y=>y.id===id);if(!x)return;
+  let v=null;
+  if(on){const reason=await uiAsk({title:`ยกเลิกบิลเลขที่ ${x.number}?`,text:'บิลจะยังอยู่ในรายการพร้อมตรา "ยกเลิก" เลขที่นี้จะไม่ถูกใช้ซ้ำ และไม่นับรวมในยอดรวม',icon:'ban',danger:true,input:'',ok:'ยกเลิกบิล',cancel:'ไม่ยกเลิก'});
+    if(reason==null)return;v={at:todayISO(),reason}}
+  else if(!await uiAsk({title:`กู้คืนบิลเลขที่ ${x.number}?`,text:'บิลจะกลับมาใช้งานและนับรวมในยอดรวมอีกครั้ง',icon:'repeat',ok:'กู้คืน'}))return;
+  if(v)x.void=v;else delete x.void;x.updated=Date.now();store(KEY_LIST,list);
+  if(cur&&cur.id===id){if(v)cur.void=v;else delete cur.void;store(KEY_DRAFT,cur);voidUI()}
+  renderList();flash(v?'ยกเลิกบิล #'+x.number+' แล้ว':'กู้คืนบิล #'+x.number+' แล้ว');
+}
+$('#btnVoid').onclick=()=>{if(cur)setVoid(cur.id,!cur.void)};
 function shows(){
   document.querySelectorAll('[data-show]').forEach(el=>{
     const k=el.dataset.show,v=getPath(cur,k);
@@ -2938,7 +2969,7 @@ function persist(){
   const i=list.findIndex(x=>x.id===cur.id);
   if(i>=0)list[i]=structuredClone(cur);else list.push(structuredClone(cur));
   profile={issuer:structuredClone(cur.issuer),bank:structuredClone(cur.bank),signature:cur.signature,bankLogo:cur.bankLogo};
-  return store(KEY_LIST,list)&&store(KEY_PROFILE,profile)&&store(KEY_DRAFT,cur);
+  const ok=store(KEY_LIST,list)&&store(KEY_PROFILE,profile)&&store(KEY_DRAFT,cur);voidUI();return ok;
 }
 function autoSave(){
   if(!meaningful(cur)){setAuto('off','ใส่ลูกค้าและรายการแล้วจะบันทึกให้อัตโนมัติ');return}
@@ -2963,13 +2994,13 @@ const ymOf=d=>(d||'').slice(0,7);
 function reissue(x){
   const d=todayISO(),gap=Math.max(1,Math.round((new Date(x.due+'T00:00:00')-new Date(x.date+'T00:00:00'))/864e5)||7);
   cur=normalize({...structuredClone(x),id:uid(),number:nextNumber(),date:d,due:addDays(d,gap),ref:''});
-  delete cur.total;delete cur.updated;
+  delete cur.total;delete cur.updated;delete cur.void;
   toEditor();openDrawer(false);$('#reModal').hidden=true;fill();store(KEY_DRAFT,cur);autoSave();
   play($('#sheet'),'glow');flash('✓ ออกใบ #'+cur.number+' · '+(cur.customer.name||''));
 }
 function openReissue(){
   const all=load(KEY_LIST,[]),thisM=ymOf(todayISO()),by=new Map();
-  all.forEach(x=>{const n=(x.customer?.name||'').trim();if(!n)return;const p=by.get(n);if(!p||(x.date||'')>(p.date||'')||((x.date===p.date)&&x.number>p.number))by.set(n,x)});
+  all.forEach(x=>{const n=(x.customer?.name||'').trim();if(!n||x.void)return;const p=by.get(n);if(!p||(x.date||'')>(p.date||'')||((x.date===p.date)&&x.number>p.number))by.set(n,x)});
   const rows=[...by.values()].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const box=$('#reList');
   box.innerHTML=rows.length?'':'<div class="sempty">ยังไม่มีใบที่บันทึกไว้<br>ออกใบแรกก่อน แล้วครั้งต่อไปกดออกซ้ำได้จากที่นี่</div>';
@@ -3067,15 +3098,16 @@ function renderList(){
   fc.value=cuss.includes(cv)?cv:'';
 
   const q=($('#search').value||'').toLowerCase();
+  const live=x=>!x.void,amt=x=>x.void?0:(+x.total||0);
   const list=all.filter(x=>(!fm.value||ymOf(x.date)===fm.value)&&(!fc.value||(x.customer?.name||'—')===fc.value)
       &&(x.number+' '+(x.customer?.name||'')).toLowerCase().includes(q))
     .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.number).localeCompare(String(a.number)));
 
   // summary
-  const sum=list.reduce((t,x)=>t+(+x.total||0),0);
-  const byCus={};list.forEach(x=>{const n=x.customer?.name||'—';(byCus[n]??={n:0,t:0});byCus[n].n++;byCus[n].t+=+x.total||0});
+  const sum=list.reduce((t,x)=>t+amt(x),0),nVoid=list.length-list.filter(live).length;
+  const byCus={};list.filter(live).forEach(x=>{const n=x.customer?.name||'—';(byCus[n]??={n:0,t:0});byCus[n].n++;byCus[n].t+=amt(x)});
   const rows=Object.entries(byCus).sort((a,b)=>b[1].t-a[1].t);
-  $('#stat').innerHTML=all.length?`<div class="row1"><span>${fm.value?monthName(fm.value):'ทุกเดือน'} · ${list.length} ใบ</span><b>${money(sum)} ฿</b></div>
+  $('#stat').innerHTML=all.length?`<div class="row1"><span>${fm.value?monthName(fm.value):'ทุกเดือน'} · ${list.length-nVoid} ใบ${nVoid?` <span class="vbadge">ยกเลิก ${nVoid}</span>`:''}</span><b>${money(sum)} ฿</b></div>
     ${rows.length>1||fm.value?`<table>${rows.map(([n,v])=>`<tr><td class="nm" data-c="${esc(n)}">${esc(n)}</td><td class="c">${v.n} ใบ</td><td class="r">${money(v.t)}</td></tr>`).join('')}</table>`:''}`:'';
   $('#stat').style.display=all.length?'':'none';
   $('#stat').querySelectorAll('[data-c]').forEach(td=>td.onclick=()=>{fc.value=td.dataset.c;renderList()});
@@ -3086,10 +3118,12 @@ function renderList(){
     const m=ymOf(x.date);
     if(m!==curM){curM=m;const g=list.filter(y=>ymOf(y.date)===m);
       const h=document.createElement('div');h.className='mhead';
-      h.innerHTML=`<b>${monthName(m)}</b><span>${g.length} ใบ · ${money(g.reduce((t,y)=>t+(+y.total||0),0))}</span>`;box.appendChild(h)}
-    const c=document.createElement('div');c.className='card';
-    c.innerHTML=`<div class="no"></div><div class="amt">${money(x.total)}</div><div class="cus"></div><div class="dt">${thaiDate(x.date)}</div><div class="cacts"><button class="rx">${ic('repeat')}ออกซ้ำ</button><button class="x">ลบ</button></div>`;
+      h.innerHTML=`<b>${monthName(m)}</b><span>${g.filter(live).length} ใบ · ${money(g.reduce((t,y)=>t+amt(y),0))}</span>`;box.appendChild(h)}
+    const c=document.createElement('div');c.className='card'+(x.void?' void':'');
+    c.innerHTML=`<div class="no"></div><div class="amt">${money(x.total)}</div><div class="cus"></div><div class="dt">${thaiDate(x.date)}</div>${x.void&&x.void.reason?'<div class="vr"></div>':''}<div class="cacts"><button class="rx">${ic('repeat')}ออกซ้ำ</button><button class="vd">${x.void?'กู้คืน':'ยกเลิกบิล'}</button><button class="x">ลบ</button></div>`;
     c.querySelector('.no').textContent='#'+x.number;
+    if(x.void){c.querySelector('.no').insertAdjacentHTML('beforeend','<span class="vbadge">ยกเลิก</span>');const r=c.querySelector('.vr');if(r)r.textContent='เหตุผล: '+x.void.reason}
+    c.querySelector('.vd').onclick=e=>{e.stopPropagation();setVoid(x.id,!x.void)};
     c.querySelector('.cus').textContent=x.customer?.name||'—';
     c.onclick=()=>{toEditor();cur=normalize(structuredClone(x));fill();store(KEY_DRAFT,cur);openDrawer(false);flash('เปิด #'+x.number)};
     c.querySelector('.rx').onclick=e=>{e.stopPropagation();reissue(x)};
@@ -3134,7 +3168,7 @@ function readImage(file,maxW,cb){
 
 $('#btnEditor').onclick=()=>{toEditor();openDrawer(false)};
 $('#btnNew').onclick=()=>{toEditor();cur=blankInvoice();fill();store(KEY_DRAFT,cur);flash('ใบใหม่ · '+cur.number)};
-$('#btnDup').onclick=()=>{toEditor();const d=todayISO();cur={...structuredClone(cur),id:uid(),number:nextNumber(),date:d,due:addDays(d,7)};
+$('#btnDup').onclick=()=>{toEditor();const d=todayISO();cur={...structuredClone(cur),id:uid(),number:nextNumber(),date:d,due:addDays(d,7)};delete cur.void;
   fill();store(KEY_DRAFT,cur);flash('คัดลอกเป็น #'+cur.number+' (ยังไม่บันทึก)')};
 $('#btnSave').onclick=()=>{if($('#settings').classList.contains('open')&&sDraft){saveForm();return}save()};
 $('#btnList').onclick=()=>openDrawer(true);
