@@ -516,6 +516,18 @@
   .dd-pop.wide{min-width:340px}
   .dd-pop.wide .dd-it .tx{white-space:normal;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .dd-sep{height:1px;background:var(--line);margin:5px 8px}
+  .dtag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;line-height:1;padding:3px 8px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);border:1px solid color-mix(in srgb,var(--c) 25%,#fff);white-space:nowrap;vertical-align:1px}
+  .dtag::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--c)}
+  .sgrp{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;color:var(--gray);letter-spacing:.02em;padding:14px 14px 6px;position:sticky;top:0;background:inherit;z-index:1}
+  .sgrp small{font-weight:400;background:var(--soft);border-radius:99px;padding:1px 7px}
+  .sgrp:first-child{padding-top:4px}
+  .sitem .s .dtag{margin-right:6px}
+  .dd-grp{font-size:11px;font-weight:600;color:var(--gray);padding:10px 12px 4px}
+  .dd-it .dtag{margin-left:auto;margin-right:6px}
+  .durs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .durs button{border:0;cursor:pointer;font:inherit}
+  .durs button.dtag{font-size:12px;padding:5px 10px}
+  .durs button.on{box-shadow:0 0 0 2px var(--c)}
   .sform .addrset{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px 22px}
   .sform .addrset.pop-in .f:not(.full) input{animation:addrFill .5s var(--spring)}
   @keyframes addrFill{0%{background:var(--psoft)}100%{background:#fff}}
@@ -2671,13 +2683,23 @@ const SCHEMA={
       ['isDefault','ใช้เป็นค่าเริ่มต้นเมื่อสร้างใบใหม่','check',1]],
     sub:x=>[x.bankName,x.accNo].filter(Boolean).join(' · ')},
   services:{key:KEY_SRV,one:'สินค้า / บริการ',desc:'รายการที่ใช้บ่อย เลือกเพิ่มลงตารางพร้อมราคาได้ในคลิกเดียว',
-    fields:[['name','ชื่อสินค้า / บริการ','textarea',1],['price','ราคาต่อหน่วย (บาท)','number'],['qty','จำนวนเริ่มต้น','number']],
+    fields:[['name','ชื่อสินค้า / บริการ','textarea',1],['cat','หมวดบริการ','combo'],['dur','ระยะเวลา','dur'],['price','ราคาต่อหน่วย (บาท)','number'],['qty','จำนวนเริ่มต้น','number']],
     sub:x=>money(x.price)+' บาท'}
 };
 SCHEMA.customers.icon='building';SCHEMA.issuers.icon='user';SCHEMA.services.icon='box';
-const FIELD_ICON={name:'building',addr:'pin',tax:'receipt',contact:'user',email:'mail',phone:'phone',signName:'pen',bankName:'bank',accNo:'hash',accName:'user',promptpay:'qr',signature:'pen',logo:'image',bankLogo:'image',price:'tag',qty:'layers',isDefault:'star'};
+const FIELD_ICON={cat:'layers',dur:'calendar',name:'building',addr:'pin',tax:'receipt',contact:'user',email:'mail',phone:'phone',signName:'pen',bankName:'bank',accNo:'hash',accName:'user',promptpay:'qr',signature:'pen',logo:'image',bankLogo:'image',price:'tag',qty:'layers',isDefault:'star'};
 const SEC_ICON={'บัญชีรับเงิน · PAYMENT':'bank','รูปภาพ · IMAGES':'image'};
 const db=t=>load(SCHEMA[t].key,[]);
+/* services: category + duration tag. Old items without them fall back to the name: "ค่าบริการ Meta Ads [30Days]" → หมวด "ค่าบริการ Meta Ads", ระยะเวลา "30Days" */
+const SRV_DURS=['7 วัน','15 วัน','30 วัน','1 เดือน','3 เดือน','6 เดือน','1 ปี'];
+function srvDays(t){const m=String(t||'').toLowerCase().replace(/\s+/g,'').match(/^(\d+(?:\.\d+)?)(วัน|days?|d|สัปดาห์|อาทิตย์|weeks?|w|เดือน|months?|m|ปี|years?|y)$/);
+  if(!m)return 0;const n=+m[1],u=m[2];return n*(/^(สัปดาห์|อาทิตย์|w)/.test(u)?7:/^(เดือน|m)/.test(u)?30:/^(ปี|y)/.test(u)?365:1)}
+const srvLine=x=>String(x.name||'').split('\n')[0];
+function srvDur(x){if(x.dur)return x.dur;const m=srvLine(x).match(/\[([^\]]+)\]\s*$/);return m&&srvDays(m[1])?m[1]:''}
+function srvCat(x){return(x.cat||srvLine(x).replace(/\s*\[[^\]]*\]\s*$/,'')).trim()||'ไม่ระบุหมวด'}
+function durColor(t){const d=srvDays(t);return!d?'#64748b':d<=7?'#2563eb':d<=15?'#0d9488':d<=31?'#7c3aed':d<=93?'#ea580c':d<=186?'#db2777':'#b45309'}
+const durTag=t=>t?`<span class="dtag" style="--c:${durColor(t)}">${esc(t)}</span>`:'';
+function srvSorted(arr){return arr.slice().sort((a,b)=>srvCat(a).localeCompare(srvCat(b),'th')||(srvDays(srvDur(a))||1e9)-(srvDays(srvDur(b))||1e9)||(+a.price||0)-(+b.price||0)||srvLine(a).localeCompare(srvLine(b),'th'))}
 const dbSave=(t,a)=>store(SCHEMA[t].key,a);
 
 /* An issuer's accounts: the main one from the form, then any extra ones. */
@@ -2734,7 +2756,7 @@ function refreshPickers(){
   $('#pickCustomer').innerHTML=`<option value="">${cus.length?'เลือกลูกค้า':'ยังไม่มีรายชื่อลูกค้า'}</option>`+
     cus.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')+'<option value="__manage">⚙ จัดการรายชื่อลูกค้า…</option>';
   $('#pickService').innerHTML=`<option value="">＋ เลือกจากรายการสินค้า / บริการ</option>`+
-    srv.map(x=>`<option value="${x.id}">${esc(String(x.name).split('\n')[0].slice(0,60))} — ${money(x.price)}</option>`).join('')+'<option value="__manage">⚙ จัดการรายการสินค้า / บริการ…</option>';
+    srvSorted(srv).map(x=>`<option value="${x.id}" data-g="${esc(srvCat(x))}" data-dur="${esc(srvDur(x))}">${esc(String(x.name).split('\n')[0].slice(0,60))} — ${money(x.price)}</option>`).join('')+'<option value="__manage">⚙ จัดการรายการสินค้า / บริการ…</option>';
   const accs=issAccounts(iss.find(x=>x.id===issId));
   $('#accWrap').hidden=accs.length<2;
   $('#pickAcc').innerHTML=accs.map(a=>`<option value="${a.id}">${esc(accLabel(a))}</option>`).join('');
@@ -2859,10 +2881,11 @@ function renderSettings(){
   const arr=db(sTab).filter(x=>JSON.stringify([x.name,x.contact,x.tax,x.phone]).toLowerCase().includes(q));
   if(sSel==null&&arr.length)sSel=arr[0].id;
   $('#sSearch').placeholder='ค้นหา'+S.one;
-  $('#sItems').innerHTML=arr.length?arr.map(x=>`<div class="sitem ${x.id===sSel?'on':''}" data-id="${x.id}">
+  const isSrv=sTab==='services';let grp=null;const gN={};if(isSrv)arr.forEach(x=>gN[srvCat(x)]=(gN[srvCat(x)]||0)+1);
+  $('#sItems').innerHTML=arr.length?(isSrv?srvSorted(arr):arr).map(x=>(isSrv&&srvCat(x)!==grp?`<div class="sgrp">${ic('layers')}${esc(grp=srvCat(x))}<small>${gN[grp]}</small></div>`:'')+`<div class="sitem ${x.id===sSel?'on':''}" data-id="${x.id}">
       <div class="av${x.logo?' lg':''}">${sTab==='services'?ic('box'):x.logo?`<img src="${x.logo}" alt="">`:esc([...String(x.name||'?').trim()][0]||'?')}</div>
       <div class="t">${esc(String(x.name||'(ไม่มีชื่อ)').split('\n')[0])}${x.isDefault?'<span class="badge">ค่าเริ่มต้น</span>':''}</div>
-      <div class="s">${esc(S.sub(x))||'&nbsp;'}</div></div>`).join('')
+      <div class="s">${isSrv?durTag(srvDur(x)):''}${esc(S.sub(x))||'&nbsp;'}</div></div>`).join('')
     :`<div class="sempty">${ic('inbox')}ยังไม่มีข้อมูล${S.one}<br>กด “＋ เพิ่ม” เพื่อเริ่มต้น</div>`;
   $('#sItems').querySelectorAll('.sitem').forEach(el=>el.onclick=()=>{sSel=el.dataset.id;renderSettings()});
   const open=$('#settings').classList.contains('open');
@@ -2883,6 +2906,10 @@ function renderForm(){
     const v=x[k]??'', fi=ic(k==='name'&&sTab!=='customers'?(sTab==='services'?'box':'user'):(FIELD_ICON[k]||'file'));
     if(k==='addr'&&window.ThaiAddr)h+=ThaiAddr.fieldsHTML(v);
     else if(type==='textarea')h+=`<div class="f ${full?'full':''}"><label>${label}</label><div class="inp">${fi}<textarea rows="3" data-k="${k}">${esc(v)}</textarea></div></div>`;
+    else if(type==='combo'){const cats=[...new Set(db('services').map(srvCat))].filter(c=>c!=='ไม่ระบุหมวด');
+      h+=`<div class="f"><label>${label}</label><div class="inp">${fi}<input data-k="${k}" list="dl_${k}" value="${esc(v)}" placeholder="${esc(isNew?'เช่น Meta Ads':srvCat(x))}"></div><datalist id="dl_${k}">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>`}
+    else if(type==='dur'){const dv=v||(isNew?'':srvDur(x));
+      h+=`<div class="f"><label>${label}</label><div class="inp">${fi}<input data-k="${k}" value="${esc(dv)}" placeholder="เช่น 30 วัน, 1 เดือน"></div><div class="durs">${SRV_DURS.map(d=>`<button type="button" class="dtag${d===dv?' on':''}" style="--c:${durColor(d)}" data-dur="${d}">${d}</button>`).join('')}</div></div>`}
     else if(type==='check')h+=`<label class="f chk ${full?'full':''}"><input type="checkbox" data-k="${k}" ${v?'checked':''}>${ic('star')}${label}</label>`;
     else if(type==='bank'){const opts=[...BANKS];if(v&&!opts.some(b=>bankKey(b)===bankKey(v)))opts.push(v);
       h+=`<div class="f"><label>${label}</label><select data-k="bankName" class="banksel">${opts.map(b=>`<option value="${esc(b)}" ${bankKey(b)===bankKey(v)?'selected':''}>${esc(b)}</option>`).join('')}<option value="__other">อื่น ๆ (พิมพ์ชื่อเอง)…</option></select>
@@ -2934,6 +2961,8 @@ function renderForm(){
     drawAcc();
     $('#accAdd').onclick=()=>{sDraft.accounts.push({id:uid(),bankName:BANKS[0],accNo:'',accName:sDraft.accName||'',promptpay:''});drawAcc();accBox.querySelector('.accrow:last-child [data-a=accNo]')?.focus()};
   }
+  $('#sForm').querySelectorAll('[data-dur]').forEach(b=>b.onclick=()=>{if($('#sForm').classList.contains('locked'))return;const i=$('#sForm [data-k=dur]');i.value=b.dataset.dur;
+    $('#sForm').querySelectorAll('[data-dur]').forEach(y=>y.classList.toggle('on',y===b))});
   $('#sForm').querySelectorAll('[data-draw]').forEach(b=>b.onclick=()=>drawSignature(d=>{const k=b.dataset.draw;sDraft[k]=d;$(`[data-img=${k}]`).innerHTML=`<img src="${d}">`}));
   $('#sForm').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{sImgKey=b.dataset.up;$('#sFile').click()});
   $('#sForm').querySelectorAll('[data-clr]').forEach(b=>b.onclick=()=>{sDraft[b.dataset.clr]='';$(`[data-img=${b.dataset.clr}]`).innerHTML='ไม่มีรูป'});
@@ -3319,17 +3348,18 @@ function ddOpen(sel,btn){
   const list=pop.querySelector('.dd-list'),inp=pop.querySelector('input');
   let act=-1,items=[];
   const draw=q=>{
-    list.innerHTML='';items=[];let i=0;
+    list.innerHTML='';items=[];let i=0,grp=null;
     opts.forEach(o=>{
       if(!o.value&&sel.id.startsWith('pick'))return;
       if(!o.value&&sel.id==='pickService')return;
       if(q&&!o.text.toLowerCase().includes(q)&&o.value!=='__manage')return;
       if(o.value==='__manage'){const sp=document.createElement('div');sp.className='dd-sep';list.appendChild(sp)}
+      if(o.dataset.g&&o.dataset.g!==grp){grp=o.dataset.g;const g=document.createElement('div');g.className='dd-grp';g.textContent=grp;list.appendChild(g)}
       const [name,price]=o.text.replace(/ ★$/,'').replace(/^⚙\s*/,'').split(' — ');
       const it=document.createElement('button');it.type='button';
       it.className='dd-it'+(o.value===sel.value&&o.value?' sel':'')+(o.value==='__manage'?' mng':'');
       it.style.setProperty('--d',Math.min(i++,10)*18+'ms');
-      it.innerHTML=`<span class="av">${ddIcon(sel,o)}</span><span class="tx"></span>${price?`<span class="pr">${esc(price)}</span>`:''}${ic('check').replace('class="ico"','class="ico ck"')}`;
+      it.innerHTML=`<span class="av">${ddIcon(sel,o)}</span><span class="tx"></span>${durTag(o.dataset.dur)}${price?`<span class="pr">${esc(price)}</span>`:''}${ic('check').replace('class="ico"','class="ico ck"')}`;
       it.querySelector('.tx').textContent=name+(o.text.endsWith(' ★')?'  · ค่าเริ่มต้น':'');
       it.onclick=()=>{sel.value=o.value;ddClose();sel.dispatchEvent(new Event('change'));DD.forEach(f=>f())};
       list.appendChild(it);items.push(it);
