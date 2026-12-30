@@ -631,6 +631,8 @@
   .pc-c{font-size:11px;line-height:1.25;border-radius:7px;padding:3px 7px;background:var(--psoft);color:#4a2378;display:flex;flex-direction:column;min-width:0}
   .pc-c .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-c .am{flex:none;font-weight:500;font-variant-numeric:tabular-nums}
   .pc-c.ok{background:#e3f5ea;color:#2e7d4f}
+  .pc-c .pd em.lt{display:block;font-style:normal;color:#b45309;font-weight:500}
+  .pc-it .st.ok em{font-style:normal;color:#b45309;display:block}
   .pc-c .pd{font-size:10px;opacity:.9;line-height:1.25}.pc-c .pd b{font-weight:500}
   .pc-c.late{background:#fdecec;color:#b2233a}
   .pc-more{font-size:10.5px;color:var(--gray);padding-left:4px}
@@ -2768,10 +2770,11 @@ function calOpen(){
 function calClose(){if(!clOpen)return;clOpen=false;$('#calp').hidden=true;setNav('btnEditor')}
 const clDue=x=>x.due||x.date||'';
 function clState(x,today){return x.paid?'ok':clDue(x)<today?'late':'due'}
+const clLate=x=>x.paid&&x.paid.at&&clDue(x)?Math.round((new Date(x.paid.at+'T00:00:00')-new Date(clDue(x)+'T00:00:00'))/864e5):0;
 const clShort=d=>d?new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'}):'';
 function clPaidTag(x){
   const ps=x.payments||[];
-  if(x.paid)return`<span class="pd">✓ รับแล้ว <b>${clShort(x.paid.at)}</b></span>`;
+  if(x.paid){const l=clLate(x);return`<span class="pd">✓ รับแล้ว <b>${clShort(x.paid.at)}</b>${l>0?`<em class="lt">จ่ายช้า ${l} วัน</em>`:''}</span>`}
   if(ps.length)return`<span class="pd">รับ ${money(paidSum(x)).replace(/\.00$/,'')} · ${clShort(ps[ps.length-1].at)}</span>`;
   return'';
 }
@@ -2806,7 +2809,7 @@ function calRender(){
   const box=$('#pcList');box.innerHTML=list.length?'':`<div class="pc-empty">${clDay?'ไม่มีบิลครบกำหนดวันนี้':'ยังไม่มีบิลครบกำหนดเดือนนี้'}<br>บิลจะขึ้นตามวันครบกำหนดชำระที่ตั้งไว้ในใบ</div>`;
   list.forEach(x=>{
     const st=clState(x,today),n=x.customer?.name||'—',lg=clLogo(n),days=Math.round((new Date(clDue(x)+'T00:00:00')-new Date(today+'T00:00:00'))/864e5);
-    const stT=st==='ok'?'รับแล้ว '+(x.paid.at?thaiDate(x.paid.at):''):st==='late'?`เกินกำหนด ${-days} วัน`:days===0?'ครบกำหนดวันนี้':`อีก ${days} วัน`;
+    const lt=clLate(x),stT=st==='ok'?'รับแล้ว '+(x.paid.at?thaiDate(x.paid.at):'')+(lt>0?` · จ่ายช้า ${lt} วัน`:''):st==='late'?`เกินกำหนด ${-days} วัน`:days===0?'ครบกำหนดวันนี้':`อีก ${days} วัน`;
     const el=document.createElement('div');el.className='pc-it'+(x.paid?' paid':'');
     el.innerHTML=`<div class="av${lg?' lg':''}">${lg?`<img src="${lg}" alt="">`:esc([...n][0]||'?')}</div><div class="t"></div><div class="a">${money(x.paid?x.total:owed(x))}</div>
       <div class="s"></div><div class="st ${st}">${stT}</div>
