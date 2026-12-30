@@ -295,10 +295,22 @@
   .pay-f .datewrap{border:1px solid var(--line);border-radius:10px;padding:10px 13px;margin:0;font-size:14px;background:#fff}
   .pay-f .rem{font-size:12.5px;color:var(--gray)}.pay-f .rem b{color:var(--purple);font-weight:500}
   .paymode{display:inline-flex;gap:3px;margin:1.6mm 0 .4mm;padding:2px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
-  .paymode button{border:0;background:none;border-radius:999px;padding:3px 10px;font-size:11px;color:var(--ink2);cursor:pointer;font-family:inherit}
+  .paymode button{white-space:nowrap;border:0;background:none;border-radius:999px;padding:3px 10px;font-size:11px;color:var(--ink2);cursor:pointer;font-family:inherit}
   .paymode button.on{background:#fff;color:var(--purple);box-shadow:0 1px 3px rgba(30,10,60,.15);font-weight:500}
   .docmeta .mstart.hide{display:none}
   .terms .note{margin:1mm 0 0 4mm;max-width:100%}
+  .insted{margin:1.2mm 0 .6mm;display:flex;flex-direction:column;gap:1.2mm;font-size:8.5pt}
+  .insted .ir{display:flex;align-items:center;gap:4px;white-space:nowrap}
+  .insted .ir b{font-weight:500;color:var(--purple);min-width:30px}
+  .insted .ir input[type=number]{width:42px;border:1px solid var(--line);border-radius:6px;padding:2px 5px;font:inherit;text-align:right;background:#fff}
+  .insted .ir input.am{width:70px}
+  .insted .ir input[readonly]{background:var(--soft);color:var(--gray)}
+  .insted .ir .datewrap{border:1px solid var(--line);border-radius:6px;padding:2px 7px;cursor:pointer;background:#fff}
+  .insted .ir .ok{color:#2e7d4f;font-size:8pt}
+  .insted .ir .x{border:0;background:none;color:var(--gray);cursor:pointer;font-size:11px}.insted .ir .x:hover{color:#b2233a}
+  .insted .add{align-self:flex-start;border:1px dashed var(--line);background:none;border-radius:999px;padding:2px 10px;font:inherit;font-size:8pt;color:var(--purple);cursor:pointer}
+  .insted .sum{font-size:8pt;color:var(--gray);white-space:nowrap}.insted .sum:not(.bad){display:none}.insted .sum.bad{color:#b2233a}
+  @media screen{.terms li.inst-li{display:none}}
   .terms .note textarea{white-space:pre-wrap}
   .totals{font-size:9.5pt}
   .totals .r{display:flex;justify-content:space-between;align-items:center;padding:1.6mm 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -1133,7 +1145,8 @@
       </div>
       <div class="terms">
         <div class="lbl"><i data-i="note"></i>เงื่อนไขการชำระเงิน · <span class="en">Terms</span></div>
-        <div class="paymode no-print" id="payMode" title="เลือกเงื่อนไขการชำระ (ใบใหม่จะใช้แบบล่าสุดที่เลือก)"><button data-m="due">ชำระภายในวันครบกำหนด</button><button data-m="before">ชำระก่อนเริ่มงาน</button></div>
+        <div class="paymode no-print" id="payMode" title="เลือกเงื่อนไขการชำระ (ใบใหม่จะใช้แบบล่าสุดที่เลือก)"><button data-m="due">ชำระตามวันครบกำหนด</button><button data-m="before">ก่อนเริ่มงาน</button><button data-m="inst">แบ่งงวด</button></div>
+        <div class="insted no-print" id="instEd" hidden></div>
         <ul>
           <li id="termMain"></li>
           <li id="termStart" hidden></li>
@@ -2676,6 +2689,7 @@ function blankInvoice(){
     signature:profile.signature||'',bankLogo:profile.bankLogo||'',
     items:[{desc:'',qty:1,price:0}],vatOn:false,discount:0,notes:''};
   if(LS.getItem(KEY_PAYMODE)==='before'){inv.payMode='before';inv.start=addDays(inv.due,1)}
+  if(LS.getItem(KEY_PAYMODE)==='inst'){inv.payMode='inst';inv.inst=instDefault(inv.due)}
   const iss=db('issuers'),def=iss.find(x=>x.isDefault)||iss[0];
   if(def)setIssuer(inv,def);
   return inv;
@@ -2820,12 +2834,15 @@ const clShort=d=>d?new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'nume
 function clPaidTag(x){
   const ps=x.payments||[];
   if(x.paid){const l=clLate(x);return`<span class="pd">✓ รับแล้ว <b>${clShort(x.paid.at)}</b>${l>0?`<em class="lt"> · ช้า ${l} วัน</em>`:l<0?`<em class="er"> · ก่อน ${-l} วัน</em>`:''}</span>`}
-  if(ps.length)return`<span class="pd">รับ ${money(paidSum(x)).replace(/\.00$/,'')} · ${clShort(ps[ps.length-1].at)}</span>`;
+  if(ps.length)return`<span class="pd">รับ ${money(paidSum(x)).replace(/\.00$/,'')}${ps[ps.length-1].at?' · '+clShort(ps[ps.length-1].at):''}</span>`;
   return'';
 }
+// one calendar entry per installment (a copy of the bill holding only that installment's amount)
+function instVirt(x){const n=billTotal(x)||1;return instRows(x).map(r=>{const k=r.amt/n,v={...x,_inst:r,due:r.due,net:r.amt,total:Math.round((+x.total||0)*k*100)/100,wht:Math.round((+x.wht||0)*k*100)/100,number:x.number+' · งวด '+(r.i+1)+'/'+r.n};
+  delete v.paid;v.payments=[];if(r.paidAt)v.paid={at:r.paidAt};else if(r.got>0)v.payments=[{at:'',amount:r.got}];return v})}
 function clLogo(name){return db('customers').find(c=>c.name===name)?.logo||''}
 function calRender(){
-  const all=load(KEY_LIST,[]).filter(x=>!x.void&&clDue(x)),today=todayISO();
+  const all=load(KEY_LIST,[]).filter(x=>!x.void&&clDue(x)).flatMap(x=>isInst(x)?instVirt(x):[x]),today=todayISO();
   const [Y,M]=clYM.split('-').map(Number),first=new Date(Y,M-1,1),start=new Date(Y,M-1,1-first.getDay());
   const inMonth=all.filter(x=>clAt(x).slice(0,7)===clYM);
   // amounts = money that actually reaches the bank (after withholding tax); the tax card shows what was withheld
@@ -2863,14 +2880,14 @@ function calRender(){
       <div class="ac"><button class="btn" data-a="open">${ic('file')}เปิดบิล</button><button class="btn ${x.paid?'':'okb'}" data-a="paid">${x.paid?'ยังไม่ได้รับ':ic('check')+'บันทึกรับเงิน'}</button></div>`;
     const part=!x.paid&&(x.payments||[]).length?` · รับแล้ว ${money(paidSum(x))} จาก ${money(billTotal(x))}`:(+x.wht?` · หัก ณ ที่จ่าย ${money(x.wht)}`:'');
     el.querySelector('.t').textContent=n;el.querySelector('.s').textContent='#'+x.number+' · ครบกำหนด '+thaiDate(clDue(x))+part;
-    el.querySelector('[data-a=open]').onclick=()=>{calClose();cur=normalize(structuredClone(x));fill();store(KEY_DRAFT,cur);flash('เปิด #'+x.number)};
-    el.querySelector('[data-a=paid]').onclick=()=>clSetPaid(x.id,!x.paid);
+    el.querySelector('[data-a=open]').onclick=()=>{calClose();cur=normalize(structuredClone(load(KEY_LIST,[]).find(y=>y.id===x.id)||x));fill();store(KEY_DRAFT,cur);flash('เปิด #'+cur.number)};
+    el.querySelector('[data-a=paid]').onclick=()=>clSetPaid(x.id,!x.paid,x._inst?owed(x):0);
     box.appendChild(el);
   });
 }
-async function clSetPaid(id,on){
+async function clSetPaid(id,on,sug){
   let list=load(KEY_LIST,[]),x=list.find(y=>y.id===id);if(!x)return;
-  if(on){const r=await payDialog(x);list=load(KEY_LIST,[]);x=list.find(y=>y.id===id);if(!x||!applyPayment(x,r))return}
+  if(on){const r=await payDialog(x,sug);list=load(KEY_LIST,[]);x=list.find(y=>y.id===id);if(!x||!applyPayment(x,r))return}
   else{if(!await uiAsk({title:`ยกเลิกสถานะรับเงิน #${x.number}?`,text:'รายการรับชำระทั้งหมดของบิลนี้จะถูกลบ',icon:'repeat',ok:'ยกเลิกสถานะ'}))return;
     list=load(KEY_LIST,[]);x=list.find(y=>y.id===id);if(!x)return;delete x.paid;delete x.payments}
   x.updated=Date.now();store(KEY_LIST,list);
@@ -3109,12 +3126,14 @@ function shows(){
   });
   const before=cur.payMode==='before';
   document.querySelectorAll('.mstart').forEach(e=>e.classList.toggle('hide',!before&&!cur.start));
-  $('#payMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===(before?'before':'due')));
+  const inst=isInst(cur);
+  $('#payMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===(inst?'inst':before?'before':'due')));
   $('#termMain').textContent=before?`ชำระเต็มจำนวนก่อนเริ่มงาน ภายในวันที่ ${thaiDate(cur.due)}`:`ชำระภายในวันที่ ${thaiDate(cur.due)}`;
   const ts=$('#termStart');ts.hidden=!before&&!cur.start;
   ts.textContent=before?(cur.start?`เริ่มงานวันที่ ${thaiDate(cur.start)} หลังได้รับชำระเรียบร้อยแล้ว`:'เริ่มงานหลังได้รับชำระเรียบร้อยแล้ว'):`เริ่มงานวันที่ ${thaiDate(cur.start)}`;
   payTerms();
-  $('#dueLbl').innerHTML=ic('clock')+((cur.payments||[]).length&&owed(cur)>0.004?'ครบกำหนดส่วนที่เหลือ · <span class="en">Balance due</span>':before?'ชำระก่อนเริ่มงาน · <span class="en">Pay before start</span>':'ครบกำหนดชำระ · <span class="en">Due date</span>');
+  $('#dueLbl').innerHTML=ic('clock')+(inst?'ครบกำหนดงวดถัดไป · <span class="en">Next installment</span>':(cur.payments||[]).length&&owed(cur)>0.004?'ครบกำหนดส่วนที่เหลือ · <span class="en">Balance due</span>':before?'ชำระก่อนเริ่มงาน · <span class="en">Pay before start</span>':'ครบกำหนดชำระ · <span class="en">Due date</span>');
+  if(inst)$('[data-show="due"]')&&document.querySelectorAll('[data-show="due"]').forEach(el=>el.textContent=thaiDate(cur.due));
   $('#noteLi').classList.toggle('blank',!(cur.notes||'').trim());
   const n=(cur.issuer.name||'').trim();
   if(!$('#mono').firstElementChild)$('#mono').innerHTML=ic('user');
@@ -3190,12 +3209,12 @@ document.querySelectorAll('[data-f]').forEach(el=>{
 const paidSum=x=>(x.payments||[]).reduce((t,p)=>t+(+p.amount||0),0);
 const billTotal=x=>x===cur?totals().net:(x.net!=null?+x.net:(+x.total||0));
 const owed=x=>x.paid&&!(x.payments||[]).length?0:Math.max(0,Math.round((billTotal(x)-paidSum(x))*100)/100);
-function payDialog(x){return new Promise(done=>{
-  const rem=owed(x),next=addDays(todayISO(),7);
+function payDialog(x,sug){return new Promise(done=>{
+  const rem=owed(x),def=sug>0?Math.min(sug,rem):rem,next=addDays(todayISO(),7);
   const m=document.createElement('div');m.className='modal ask';
   m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><header><div class="tile">${ic('bank')}</div><div><h3>บันทึกรับชำระ #${esc(x.number)}</h3><p>ยอดบิล ${money(billTotal(x))} บาท · ค้างอยู่ ${money(rem)} บาท</p></div></header>
     <div class="pay-f">
-      <label>ยอดที่ได้รับ (บาท)<input class="cp-in" type="number" step="0.01" min="0" id="pfAmt" value="${rem}"></label>
+      <label>ยอดที่ได้รับ (บาท)<input class="cp-in" type="number" step="0.01" min="0" id="pfAmt" value="${def}"></label>
       <div class="fl">วันที่ได้รับ<div class="datewrap" id="pfAtW"><span></span><input type="date" id="pfAt" value="${todayISO()}"></div></div>
       <div class="rem" id="pfRem"></div>
       <div class="fl" id="pfNextL">ส่วนที่เหลือ ชำระภายในวันที่<div class="datewrap" id="pfNextW"><span></span><input type="date" id="pfNext" value="${x.due&&x.due>todayISO()?x.due:next}"></div></div>
@@ -3206,7 +3225,7 @@ function payDialog(x){return new Promise(done=>{
     m.querySelectorAll('.datewrap').forEach(w=>w.querySelector('span').textContent=thaiDate(w.querySelector('input').value)||'-');
     const left=Math.round((rem-(+amt.value||0))*100)/100;
     m.querySelector('#pfRem').innerHTML=left>0.004?`คงเหลือ <b>${money(left)} บาท</b> เลือกวันนัดชำระส่วนที่เหลือด้านล่าง`:left<-0.004?`รับเกินยอดค้าง ${money(-left)} บาท`:'รับครบแล้ว บิลนี้จะเป็น "รับเงินแล้ว"';
-    m.querySelector('#pfNextL').hidden=!(left>0.004)};
+    m.querySelector('#pfNextL').hidden=!(left>0.004)||isInst(x)};
   m.querySelectorAll('.datewrap').forEach(w=>{w.onclick=e=>{e.stopPropagation();openCal(w,w.querySelector('input'))};w.querySelector('input').addEventListener('input',sync)});
   amt.oninput=sync;sync();
   const end=ok=>{document.removeEventListener('keydown',key,true);if(typeof closeCal==='function')closeCal();m.remove();
@@ -3220,13 +3239,14 @@ function payDialog(x){return new Promise(done=>{
 function applyPayment(x,r){
   if(!r||!(r.amount>0))return false;
   (x.payments??=[]).push({at:r.at,amount:r.amount});
-  if(owed(x)<=0.004)x.paid={at:r.at};else{delete x.paid;if(r.next)x.due=r.next}
-  return true;
+  if(owed(x)<=0.004)x.paid={at:r.at};else{delete x.paid;if(r.next&&!isInst(x))x.due=r.next}
+  instSync(x);return true;
 }
-function recalcPaid(x){if((x.payments||[]).length){if(owed(x)<=0.004)x.paid={at:x.payments[x.payments.length-1].at};else delete x.paid}}
+function recalcPaid(x){if((x.payments||[]).length){if(owed(x)<=0.004)x.paid={at:x.payments[x.payments.length-1].at};else delete x.paid}instSync(x)}
 $('#btnPay').onclick=async()=>{const r=await payDialog(cur);if(!applyPayment(cur,r))return;fill();dirty();
   flash(cur.paid?'✓ รับครบแล้ว #'+cur.number:'✓ บันทึกรับ '+money(r.amount)+' บาท · คงเหลือ '+money(owed(cur)))};
 function payTerms(){
+  instUI();if(isInst(cur))return;
   const ps=cur.payments||[],rem=owed(cur);if(!ps.length||rem<=0.004)return;
   $('#termMain').textContent=`ชำระแล้ว ${money(paidSum(cur))} บาท ส่วนที่เหลือ ${money(rem)} บาท ชำระภายในวันที่ ${thaiDate(cur.due)}`;
 }
@@ -3241,9 +3261,63 @@ function renderPayRows(){
     ps.splice(+b.dataset.i,1);if(!ps.length){delete cur.payments;delete cur.paid}else recalcPaid(cur);fill();dirty()});
 }
 
+/* ----- installments: payMode 'inst', inst=[{due,pct}] (last row takes whatever is left). Payments fill the installments in order. ----- */
+const isInst=x=>x&&x.payMode==='inst'&&(x.inst||[]).length>0;
+function instDefault(d){return[{due:d,pct:50},{due:addDays(d,30),pct:50}]}
+function instAmts(x){const n=billTotal(x),rs=x.inst||[];const a=rs.map(r=>Math.round(n*(+r.pct||0))/100);
+  if(a.length){a[a.length-1]=Math.round((n-a.slice(0,-1).reduce((t,v)=>t+v,0))*100)/100}return a}
+function instRows(x){
+  const am=instAmts(x),ps=(x.payments||[]).slice().sort((a,b)=>String(a.at).localeCompare(String(b.at)));let pi=0,left=ps.length?+ps[0].amount||0:0;
+  const all=x.paid&&!(x.payments||[]).length;
+  return(x.inst||[]).map((r,i)=>{const need=am[i];let got=0,at='';
+    if(all){got=need;at=x.paid.at}
+    else while(need-got>0.004&&pi<ps.length){const take=Math.min(left,need-got);got+=take;left-=take;at=ps[pi].at;if(left<=0.004){pi++;left=pi<ps.length?+ps[pi].amount||0:0}}
+    got=Math.round(got*100)/100;return{i,n:x.inst.length,due:r.due,amt:need,got,paidAt:need-got<=0.004?at:''}});
+}
+function instSync(x){if(!isInst(x))return;const rs=instRows(x),nx=rs.find(r=>!r.paidAt)||rs[rs.length-1];if(nx&&nx.due)x.due=nx.due}
+let _instSig='';
+function instUI(){
+  const ed=$('#instEd'),ul=$('#termMain').parentNode;ul.querySelectorAll('.inst-li').forEach(e=>e.remove());
+  const on=isInst(cur);ed.hidden=!on;$('#termMain').hidden=on;
+  if(!on){_instSig='';return}
+  instSync(cur);
+  const rs=instRows(cur),st=$('#termStart');
+  rs.forEach(r=>{const li=document.createElement('li');li.className='inst-li';
+    li.textContent=`งวดที่ ${r.i+1} (${+(+cur.inst[r.i].pct||0).toFixed(2)}%) จำนวน ${money(r.amt)} บาท ชำระภายในวันที่ ${thaiDate(r.due)}`+(r.paidAt?` · ชำระแล้ว ${thaiDate(r.paidAt)}`:r.got>0?` · ชำระแล้ว ${money(r.got)} บาท`:'');
+    ul.insertBefore(li,st)});
+  // last row's percent is always "what's left"
+  const last=cur.inst[cur.inst.length-1],others=cur.inst.slice(0,-1).reduce((t,r)=>t+(+r.pct||0),0);last.pct=Math.round((100-others)*100)/100;
+  const sig=cur.id+':'+cur.inst.length;
+  if(sig!==_instSig||!ed.contains(document.activeElement)){
+    _instSig=sig;
+    ed.innerHTML=rs.map(r=>`<div class="ir" data-i="${r.i}"><b>งวด ${r.i+1}</b><input type="number" class="pc" step="0.01" min="0" max="100" value="${+(+cur.inst[r.i].pct||0).toFixed(2)}" ${r.i===rs.length-1?'readonly title="งวดสุดท้าย = ยอดที่เหลือ"':''}>%
+      <input type="number" class="am" step="0.01" min="0" value="${r.amt}" ${r.i===rs.length-1?'readonly':''}>฿
+      <span class="datewrap" title="ชำระภายในวันที่"><span>${thaiDate(r.due)}</span><input type="date" value="${r.due||''}"></span>
+      ${r.paidAt?`<span class="ok" title="ชำระแล้ว ${thaiDate(r.paidAt)}">✓</span>`:r.got>0?`<span class="ok" title="รับแล้ว ${money(r.got)}">◐</span>`:''}
+      ${rs.length>2?`<button class="x" title="ลบงวดนี้">✕</button>`:''}</div>`).join('')+
+      `<button class="add">＋ เพิ่มงวด</button><div class="sum${others>100.004?' bad':''}">${others>100.004?'เปอร์เซ็นต์รวมเกิน 100% ปรับงวดก่อนหน้าให้น้อยลง':'งวดสุดท้ายคิดจากยอดที่เหลือให้อัตโนมัติ'}</div>`;
+    ed.querySelectorAll('.ir').forEach(row=>{const i=+row.dataset.i,it=cur.inst[i];
+      const upd=()=>{instSync(cur);shows();calc();dirty();fit()};
+      row.querySelector('.pc').addEventListener('input',e=>{it.pct=Math.max(0,+e.target.value||0);upd()});
+      row.querySelector('.am').addEventListener('input',e=>{const n=billTotal(cur);it.pct=n?Math.round((+e.target.value||0)/n*10000)/100:0;upd()});
+      const w=row.querySelector('.datewrap'),di=w.querySelector('input');
+      w.onclick=e=>{e.stopPropagation();openCal(w,di)};
+      di.addEventListener('input',()=>{it.due=di.value;w.firstElementChild.textContent=thaiDate(di.value);_instSig='';upd()});
+      const x=row.querySelector('.x');if(x)x.onclick=()=>{cur.inst.splice(i,1);_instSig='';upd()};
+    });
+    ed.querySelector('.add').onclick=()=>{const l=cur.inst[cur.inst.length-1];
+      const h=Math.round((+l.pct||0)*50)/100;l.pct=h;cur.inst.push({due:addDays(l.due||cur.due,30),pct:h});_instSig='';shows();calc();dirty();fit()};
+  }else{ // keep focus while typing: only refresh the other numbers
+    ed.querySelectorAll('.ir').forEach(row=>{const i=+row.dataset.i,pc=row.querySelector('.pc'),am=row.querySelector('.am');
+      if(document.activeElement!==pc)pc.value=+(+cur.inst[i].pct||0).toFixed(2);if(document.activeElement!==am)am.value=rs[i].amt});
+    const sm=ed.querySelector('.sum');sm.classList.toggle('bad',others>100.004);sm.textContent=others>100.004?'เปอร์เซ็นต์รวมเกิน 100% ปรับงวดก่อนหน้าให้น้อยลง':'งวดสุดท้ายคิดจากยอดที่เหลือให้อัตโนมัติ';
+  }
+}
+
 /* payment terms: due date, or pay in full before work starts (+ start date). The last choice becomes the default for new bills. */
 $('#payMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
-  if(m==='before'){cur.payMode='before';if(!cur.start||cur.start<=cur.due)cur.start=addDays(cur.due||cur.date,1)}else delete cur.payMode;
+  if(m==='before'){cur.payMode='before';if(!cur.start||cur.start<=cur.due)cur.start=addDays(cur.due||cur.date,1)}
+  else if(m==='inst'){cur.payMode='inst';if(!(cur.inst||[]).length)cur.inst=instDefault(cur.due||addDays(cur.date,7))}else delete cur.payMode;
   try{LS.setItem(KEY_PAYMODE,m)}catch{}fill();dirty()};
 $('[data-f="start"]').addEventListener('input',()=>{ // pay-before-start: keep the pay-by date before the start date
   if(cur.payMode==='before'&&cur.start&&cur.due>=cur.start){let d=addDays(cur.start,-1);if(cur.date&&d<cur.date)d=cur.date;cur.due=d;fill()}});
@@ -3284,7 +3358,7 @@ function setAuto(st,t){const a=$('#autoInfo');a.classList.toggle('warn',st==='wa
 const meaningful=c=>(c.customer?.name||'').trim()&&c.items.some(it=>(it.desc||'').trim()||+it.price);
 function persist(){
   const list=load(KEY_LIST,[]);
-  {const t=totals();cur.total=t.grand;cur.wht=t.wht;cur.net=t.net}cur.updated=Date.now();
+  {const t=totals();cur.total=t.grand;cur.wht=t.wht;cur.net=t.net}instSync(cur);cur.updated=Date.now();
   const i=list.findIndex(x=>x.id===cur.id);
   if(i>=0)list[i]=structuredClone(cur);else list.push(structuredClone(cur));
   profile={issuer:structuredClone(cur.issuer),bank:structuredClone(cur.bank),signature:cur.signature,bankLogo:cur.bankLogo};
