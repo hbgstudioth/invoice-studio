@@ -276,7 +276,9 @@
   .whtrows .r{display:flex;justify-content:space-between;align-items:center;padding:1.6mm 0;border-bottom:1px solid var(--line);font-size:9.5pt;font-variant-numeric:tabular-nums}
   .whtrows .r>span:first-child{color:var(--ink2)}.whtrows .r .v{font-weight:500;min-width:26mm;text-align:right}
   .whtrows .r.net span:first-child{color:var(--ink);font-weight:500}.whtrows .r.net .v{color:var(--purple);font-size:11pt}
-  .whtrows.off .r.net{display:none}
+  .whtrows.off .r.net,.whtrows.off .whtnote{display:none}
+  .whtrows .r.net small{font-weight:400;color:var(--gray);font-size:8pt}
+  .whtnote{font-size:7.5pt;color:var(--gray);line-height:1.45;padding:1.2mm 0 0}
   @media print{.whtrows.off{display:none}}
   .wsum{margin:0 24px 10px;padding:12px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f3dfb3;font-size:12.5px}
   .wsum .row1{display:flex;justify-content:space-between;align-items:center;color:#8a5a00}.wsum .row1 b{font-size:15px;font-weight:500}
@@ -1125,7 +1127,8 @@
       </div>
       <div class="whtrows" id="whtRows">
         <div class="r"><span><label class="switch"><span>หัก ณ ที่จ่าย 3%</span><input type="checkbox" data-f="whtOn"><i class="no-print"></i></label></span><span class="v" id="tWht">-</span></div>
-        <div class="r net"><span>ยอดชำระสุทธิ</span><span class="v" id="tNet">-</span></div>
+        <div class="r net"><span>ยอดโอนสุทธิ <small>(หักภาษีแล้ว)</small></span><span class="v" id="tNet">-</span></div>
+        <div class="whtnote">ยอดนี้หักภาษี ณ ที่จ่าย 3% แล้ว โปรดโอนตามยอดนี้ และส่งหนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) ให้ผู้ออกเอกสาร</div>
       </div>
       <div class="payrows" id="payRows"></div>
       <button class="addrow no-print payadd" id="btnPay"><i data-i="plus"></i> บันทึกรับชำระ (จ่ายบางส่วน / เต็มจำนวน)</button>
