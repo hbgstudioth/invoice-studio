@@ -3142,7 +3142,7 @@ function shows(){
   const ts=$('#termStart');ts.hidden=!before&&!cur.start;
   ts.textContent=before?(cur.start?`เริ่มงานวันที่ ${thaiDate(cur.start)} หลังได้รับชำระเรียบร้อยแล้ว`:'เริ่มงานหลังได้รับชำระเรียบร้อยแล้ว'):`เริ่มงานวันที่ ${thaiDate(cur.start)}`;
   if(cur.start&&cur.end){const lb=cur.dur&&durEnd(cur.start,cur.dur)===cur.end?cur.dur:'';
-    ts.textContent=`ระยะเวลางาน${lb?' '+lb:''} ตั้งแต่วันที่ ${thaiDate(cur.start)} ถึงวันที่ ${thaiDate(cur.end)}`+(before?' เริ่มงานหลังได้รับชำระเรียบร้อยแล้ว':'')}
+    ts.textContent=`ระยะเวลางาน${lb?' '+lb:''} (${thaiRange(cur.start,cur.end)})`+(before?' เริ่มหลังได้รับชำระ':'')}
   payTerms();
   $('#dueLbl').innerHTML=ic('clock')+(inst?'ครบกำหนดงวดถัดไป · <span class="en">Next installment</span>':(cur.payments||[]).length&&owed(cur)>0.004?'ครบกำหนดส่วนที่เหลือ · <span class="en">Balance due</span>':before?'ชำระก่อนเริ่มงาน · <span class="en">Pay before start</span>':'ครบกำหนดชำระ · <span class="en">Due date</span>');
   if(inst)$('[data-show="due"]')&&document.querySelectorAll('[data-show="due"]').forEach(el=>el.textContent=thaiDate(cur.due));
@@ -3281,6 +3281,9 @@ function durEnd(start,dur){
   else d.setDate(d.getDate()+n*(/^(สัปดาห์|อาทิตย์|w)/.test(u)?7:1));
   d.setDate(d.getDate()-1);return iso(d);
 }
+const thaiShort=d=>d?new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'';
+function thaiRange(a,b){if(a.slice(0,4)!==b.slice(0,4))return thaiShort(a)+' – '+thaiShort(b);
+  const sa=new Date(a+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'});return sa+' – '+thaiShort(b)}
 function durThai(dur){const m=String(dur||'').toLowerCase().replace(/\s+/g,'').match(/^(\d+)(วัน|days?|d|สัปดาห์|อาทิตย์|weeks?|w|เดือน|months?|m|ปี|years?|y)$/);
   if(!m)return dur;const u=m[2];return m[1]+' '+(/^(เดือน|m)/.test(u)?'เดือน':/^(ปี|y)/.test(u)?'ปี':/^(สัปดาห์|อาทิตย์|w)/.test(u)?'สัปดาห์':'วัน')}
 function workSet(dur){dur=durThai(dur);
@@ -3317,7 +3320,7 @@ function instUI(){
   instSync(cur);
   const rs=instRows(cur),st=$('#termStart');
   rs.forEach(r=>{const li=document.createElement('li');li.className='inst-li';
-    li.textContent=`งวดที่ ${r.i+1} (${+(+cur.inst[r.i].pct||0).toFixed(2)}%) จำนวน ${money(r.amt)} บาท ชำระภายในวันที่ ${thaiDate(r.due)}`+(r.paidAt?` · ชำระแล้ว ${thaiDate(r.paidAt)}`:r.got>0?` · ชำระแล้ว ${money(r.got)} บาท`:'');
+    li.textContent=`งวด ${r.i+1} (${+(+cur.inst[r.i].pct||0).toFixed(2)}%) ${money(r.amt)} บาท · ภายใน ${thaiShort(r.due)}`+(r.paidAt?` · ชำระแล้ว ${thaiShort(r.paidAt)}`:r.got>0?` · ชำระแล้ว ${money(r.got)}`:'');
     ul.insertBefore(li,st)});
   // last row's percent is always "what's left"
   const last=cur.inst[cur.inst.length-1],others=cur.inst.slice(0,-1).reduce((t,r)=>t+(+r.pct||0),0);last.pct=Math.round((100-others)*100)/100;
