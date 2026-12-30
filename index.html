@@ -3408,6 +3408,7 @@ let dt,at;function dirty(){clearTimeout(dt);dt=setTimeout(()=>store(KEY_DRAFT,cu
 function setAuto(st,t){const a=$('#autoInfo');a.classList.toggle('warn',st==='warn');a.querySelector('.dot').className='dot '+(st==='ok'?'on':st==='busy'?'busy':'off');a.lastElementChild.textContent=t}
 const meaningful=c=>(c.customer?.name||'').trim()&&c.items.some(it=>(it.desc||'').trim()||+it.price);
 function persist(){
+  if(load('invoiceApp.deleted.v1',[]).includes(cur.id))return true;
   const list=load(KEY_LIST,[]);
   {const t=totals();cur.total=t.grand;cur.wht=t.wht;cur.net=t.net}instSync(cur);cur.updated=Date.now();
   const i=list.findIndex(x=>x.id===cur.id);
@@ -3588,9 +3589,17 @@ function renderList(){
     c.onclick=()=>{toEditor();cur=normalize(structuredClone(x));fill();store(KEY_DRAFT,cur);openDrawer(false);flash('เปิด #'+x.number)};
     c.querySelector('.rx').onclick=e=>{e.stopPropagation();reissue(x)};
     c.querySelector('.x').onclick=async e=>{e.stopPropagation();if(!await uiAsk({title:`ลบใบเลขที่ ${x.number}?`,text:'ลบแล้วกู้คืนไม่ได้',ok:'ลบ',danger:true}))return;
-      store(KEY_LIST,load(KEY_LIST,[]).filter(y=>y.id!==x.id));renderList()};
+      delBill(x.id)};
     box.appendChild(c);
   });
+}
+/* delete for good: remember the id so autosave or a Drive merge can't bring it back; a bill open in the editor is replaced by a new one */
+const KEY_DELETED='invoiceApp.deleted.v1';
+function delBill(id){
+  const del=load(KEY_DELETED,[]);if(!del.includes(id)){del.push(id);store(KEY_DELETED,del.slice(-500))}
+  store(KEY_LIST,load(KEY_LIST,[]).filter(y=>y.id!==id));
+  if(cur&&cur.id===id){clearTimeout(at);clearTimeout(dt);cur=blankInvoice();fill();store(KEY_DRAFT,cur)}
+  renderList();flash('ลบแล้ว');
 }
 $('#fMonth').onchange=$('#fCus').onchange=renderList;
 window.DD=window.DD||[];
@@ -4461,6 +4470,7 @@ async function main(){
     for(const [k,n] of Object.entries(LISTS)){
       let a=Array.isArray(remote[n])?remote[n]:[];
       if(merge){const m=new Map(a.map(x=>[x.id,x]));(get(k)||[]).forEach(x=>m.set(x.id,x));a=[...m.values()]}
+      if(n==='invoices'){let del=[];try{del=JSON.parse(LS.getItem('invoiceApp.deleted.v1')||'[]')}catch{}if(del.length)a=a.filter(x=>!del.includes(x.id))}
       if(n==='issuers'){let seen=false;a.forEach(y=>{if(y.isDefault){if(seen)y.isDefault=false;seen=true}})}
       window.lsSet(k,a);
     }
