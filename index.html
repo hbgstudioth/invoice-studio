@@ -635,6 +635,7 @@
   .pc-c .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-c .am{flex:none;font-weight:500;font-variant-numeric:tabular-nums}
   .pc-c.ok{background:#e3f5ea;color:#2e7d4f}
   .pc-c .pd em.lt{display:block;font-style:normal;color:#b45309;font-weight:500}
+  .pc-c .pd em.er{display:block;font-style:normal;color:#15803d;font-weight:500}
   .pc-it .st.ok em{font-style:normal;color:#b45309;display:block}
   .pc-c .pd{font-size:10px;opacity:.9;line-height:1.25}.pc-c .pd b{font-weight:500}
   .pc-c.late{background:#fdecec;color:#b2233a}
@@ -911,7 +912,7 @@
   <div class="docbar">
     <div class="db-l">
       <div class="db-title"><b>ปฏิทินรับเงิน</b><span class="db-cus" id="pcSub"></span></div>
-      <div class="autoinfo"><span class="dot on"></span><span>ตามวันครบกำหนดชำระของแต่ละบิล · ไม่รวมบิลที่ยกเลิก</span></div>
+      <div class="autoinfo"><span class="dot on"></span><span>บิลที่ยังไม่จ่ายขึ้นตามวันครบกำหนด · บิลที่รับเงินแล้วขึ้นตามวันที่รับจริง · ไม่รวมบิลที่ยกเลิก</span></div>
     </div>
     <div class="db-r">
       <button class="btn" id="pcPrev" title="เดือนก่อน"><i data-i="back"></i></button>
@@ -2775,10 +2776,11 @@ function calClose(){if(!clOpen)return;clOpen=false;$('#calp').hidden=true;setNav
 const clDue=x=>x.due||x.date||'';
 function clState(x,today){return x.paid?'ok':clDue(x)<today?'late':'due'}
 const clLate=x=>x.paid&&x.paid.at&&clDue(x)?Math.round((new Date(x.paid.at+'T00:00:00')-new Date(clDue(x)+'T00:00:00'))/864e5):0;
+const clAt=x=>x.paid&&x.paid.at||clDue(x); // paid bills sit on the day the money came in
 const clShort=d=>d?new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'}):'';
 function clPaidTag(x){
   const ps=x.payments||[];
-  if(x.paid){const l=clLate(x);return`<span class="pd">✓ รับแล้ว <b>${clShort(x.paid.at)}</b>${l>0?`<em class="lt">จ่ายช้า ${l} วัน</em>`:''}</span>`}
+  if(x.paid){const l=clLate(x);return`<span class="pd">✓ รับแล้ว <b>${clShort(x.paid.at)}</b>${l>0?`<em class="lt">จ่ายช้า ${l} วัน</em>`:l<0?`<em class="er">จ่ายก่อน ${-l} วัน</em>`:''}</span>`}
   if(ps.length)return`<span class="pd">รับ ${money(paidSum(x)).replace(/\.00$/,'')} · ${clShort(ps[ps.length-1].at)}</span>`;
   return'';
 }
@@ -2786,7 +2788,7 @@ function clLogo(name){return db('customers').find(c=>c.name===name)?.logo||''}
 function calRender(){
   const all=load(KEY_LIST,[]).filter(x=>!x.void&&clDue(x)),today=todayISO();
   const [Y,M]=clYM.split('-').map(Number),first=new Date(Y,M-1,1),start=new Date(Y,M-1,1-first.getDay());
-  const inMonth=all.filter(x=>clDue(x).slice(0,7)===clYM);
+  const inMonth=all.filter(x=>clAt(x).slice(0,7)===clYM);
   // amounts = money that actually reaches the bank (after withholding tax); the tax card shows what was withheld
   const sum=(a)=>a.reduce((t,x)=>t+billTotal(x),0),sumOwed=a=>a.reduce((t,x)=>t+owed(x),0),sumGot=a=>a.reduce((t,x)=>t+billTotal(x)-owed(x),0);
   const due=inMonth.filter(x=>!x.paid),paid=inMonth.filter(x=>x.paid||(x.payments||[]).length),late=all.filter(x=>!x.paid&&clDue(x)<today);
@@ -2796,26 +2798,26 @@ function calRender(){
     <div class="pc-k ok"><span>รับเงินแล้ว</span><b>${money(sumGot(paid))}</b><small>${paid.length} บิล</small></div>
     <div class="pc-k late"><span>เกินกำหนด (ทุกเดือน)</span><b>${money(sumOwed(late))}</b><small>${late.length} บิล</small></div>
     <div class="pc-k tax"><span>ถูกหัก ณ ที่จ่าย 3%</span><b>${money(inMonth.reduce((t,x)=>t+(+x.wht||0),0))}</b><small>${inMonth.filter(x=>+x.wht>0).length} บิล</small></div>`;
-  const by={};all.forEach(x=>(by[clDue(x)]??=[]).push(x));
+  const by={};all.forEach(x=>(by[clAt(x)]??=[]).push(x));
   let h='';
   for(let i=0;i<42;i++){
     const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),xs=(by[k]||[]).sort((a,b)=>(+b.total||0)-(+a.total||0));
     if(i>=35&&d.getMonth()!==M-1)break;
     const tot=sumOwed(xs.filter(x=>!x.paid));
     h+=`<div class="pc-d${d.getMonth()!==M-1?' out':''}${k===today?' today':''}${k===clDay?' sel':''}" data-d="${k}"><div class="n"><b>${d.getDate()}</b>${tot?`<i>${money(tot).replace(/\.00$/,'')}</i>`:''}</div>`+
-      xs.slice(0,3).map(x=>`<div class="pc-c ${clState(x,today)}" title="${esc((x.customer?.name||'—')+' · #'+x.number+' · ยอดบิล '+money(x.total)+(+x.wht?' · หัก ณ ที่จ่าย '+money(x.wht)+' · โอนสุทธิ '+money(billTotal(x)):''))}"><span class="nm">${esc(x.customer?.name||'—')}</span><span class="am">${money(x.paid?billTotal(x):owed(x)).replace(/\.00$/,'')}</span>${clPaidTag(x)}</div>`).join('')+
+      xs.slice(0,3).map(x=>`<div class="pc-c ${clState(x,today)}" title="${esc((x.customer?.name||'—')+' · #'+x.number+' · ครบกำหนด '+clShort(clDue(x))+' · ยอดบิล '+money(x.total)+(+x.wht?' · หัก ณ ที่จ่าย '+money(x.wht)+' · โอนสุทธิ '+money(billTotal(x)):''))}"><span class="nm">${esc(x.customer?.name||'—')}</span><span class="am">${money(x.paid?billTotal(x):owed(x)).replace(/\.00$/,'')}</span>${clPaidTag(x)}</div>`).join('')+
       (xs.length>3?`<div class="pc-more">+${xs.length-3} บิล</div>`:'')+'</div>';
   }
   $('#pcGrid').innerHTML=h;
   $('#pcGrid').querySelectorAll('.pc-d').forEach(el=>el.onclick=()=>{const k=el.dataset.d;clDay=clDay===k?null:k;if(k.slice(0,7)!==clYM&&clDay){clYM=k.slice(0,7)}calRender()});
   // side list: the selected day, or the whole month (late first, then by date)
-  const list=(clDay?(by[clDay]||[]):inMonth).slice().sort((a,b)=>(!!a.paid-!!b.paid)||clDue(a).localeCompare(clDue(b)));
+  const list=(clDay?(by[clDay]||[]):inMonth).slice().sort((a,b)=>(!!a.paid-!!b.paid)||clAt(a).localeCompare(clAt(b)));
   $('#pcDayT').textContent=clDay?thaiDate(clDay):'ทุกบิลใน'+monthName(clYM);
   $('#pcDayS').textContent=list.length?`${list.length} บิล · รอรับ ${money(sumOwed(list.filter(x=>!x.paid)))} บาท`:'';
   const box=$('#pcList');box.innerHTML=list.length?'':`<div class="pc-empty">${clDay?'ไม่มีบิลครบกำหนดวันนี้':'ยังไม่มีบิลครบกำหนดเดือนนี้'}<br>บิลจะขึ้นตามวันครบกำหนดชำระที่ตั้งไว้ในใบ</div>`;
   list.forEach(x=>{
     const st=clState(x,today),n=x.customer?.name||'—',lg=clLogo(n),days=Math.round((new Date(clDue(x)+'T00:00:00')-new Date(today+'T00:00:00'))/864e5);
-    const lt=clLate(x),stT=st==='ok'?'รับแล้ว '+(x.paid.at?thaiDate(x.paid.at):'')+(lt>0?` · จ่ายช้า ${lt} วัน`:''):st==='late'?`เกินกำหนด ${-days} วัน`:days===0?'ครบกำหนดวันนี้':`อีก ${days} วัน`;
+    const lt=clLate(x),stT=st==='ok'?'รับแล้ว '+(x.paid.at?thaiDate(x.paid.at):'')+(lt>0?` · จ่ายช้า ${lt} วัน`:lt<0?` · จ่ายก่อน ${-lt} วัน`:''):st==='late'?`เกินกำหนด ${-days} วัน`:days===0?'ครบกำหนดวันนี้':`อีก ${days} วัน`;
     const el=document.createElement('div');el.className='pc-it'+(x.paid?' paid':'');
     el.innerHTML=`<div class="av${lg?' lg':''}">${lg?`<img src="${lg}" alt="">`:esc([...n][0]||'?')}</div><div class="t"></div><div class="a">${money(x.paid?billTotal(x):owed(x))}</div>
       <div class="s"></div><div class="st ${st}">${stT}</div>
