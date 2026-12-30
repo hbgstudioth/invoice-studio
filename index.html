@@ -273,6 +273,15 @@
   .terms ul{margin:1.5mm 0 0;padding-left:4mm}
   .terms li{margin:.6mm 0}
   .terms li::marker{color:var(--purple)}
+  .whtrows .r{display:flex;justify-content:space-between;align-items:center;padding:1.6mm 0;border-bottom:1px solid var(--line);font-size:9.5pt;font-variant-numeric:tabular-nums}
+  .whtrows .r>span:first-child{color:var(--ink2)}.whtrows .r .v{font-weight:500;min-width:26mm;text-align:right}
+  .whtrows .r.net span:first-child{color:var(--ink);font-weight:500}.whtrows .r.net .v{color:var(--purple);font-size:11pt}
+  .whtrows.off .r.net{display:none}
+  @media print{.whtrows.off{display:none}}
+  .wsum{margin:0 24px 10px;padding:12px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f3dfb3;font-size:12.5px}
+  .wsum .row1{display:flex;justify-content:space-between;align-items:center;color:#8a5a00}.wsum .row1 b{font-size:15px;font-weight:500}
+  .wsum table{width:100%;border-collapse:collapse;margin-top:6px}.wsum td{padding:3px 0;border-top:1px dashed #f0d9a8}.wsum td.r{text-align:right;font-variant-numeric:tabular-nums}.wsum td.c{text-align:center;color:var(--gray)}
+  .wsum .nt{font-size:11px;color:var(--gray);margin-top:6px}
   .payrows .r{display:flex;justify-content:space-between;align-items:center;padding:1.4mm 0;border-bottom:1px solid var(--line);font-size:9pt;font-variant-numeric:tabular-nums}
   .payrows .r span:first-child{color:var(--ink2)}.payrows .r .v{font-weight:500;color:#2e7d4f}
   .payrows .r .x{border:0;background:none;color:var(--gray);cursor:pointer;margin-left:4px;padding:0 2px;font-size:11px}.payrows .r .x:hover{color:#b2233a}
@@ -621,7 +630,8 @@
   .pc-d .n b{font-weight:400}.pc-d .n i{font-style:normal;font-size:11px;color:var(--purple);font-weight:500}
   .pc-c{font-size:11px;line-height:1.25;border-radius:7px;padding:3px 7px;background:var(--psoft);color:#4a2378;display:flex;flex-direction:column;min-width:0}
   .pc-c .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-c .am{flex:none;font-weight:500;font-variant-numeric:tabular-nums}
-  .pc-c.ok{background:#e3f5ea;color:#2e7d4f;text-decoration:line-through;text-decoration-color:rgba(46,125,79,.4)}
+  .pc-c.ok{background:#e3f5ea;color:#2e7d4f}
+  .pc-c .pd{font-size:10px;opacity:.9;line-height:1.25}.pc-c .pd b{font-weight:500}
   .pc-c.late{background:#fdecec;color:#b2233a}
   .pc-more{font-size:10.5px;color:var(--gray);padding-left:4px}
   .pc-side{border-left:1px solid var(--line);background:#fcfcfd;display:flex;flex-direction:column;min-height:0}
@@ -866,6 +876,7 @@
     <div class="fsel"><i data-i="building"></i><select id="fCus"></select></div>
   </div>
   <div class="stat" id="stat"></div>
+  <div class="wsum" id="wsum" hidden></div>
   <div class="list" id="list"></div>
 </aside>
 
@@ -1109,6 +1120,10 @@
       <div class="grand">
         <div><div class="lbl">Total</div><div class="th">จำนวนเงินทั้งสิ้น</div></div>
         <div class="amt"><span id="tGrand">0.00</span><small>THB</small></div>
+      </div>
+      <div class="whtrows" id="whtRows">
+        <div class="r"><span><label class="switch"><span>หัก ณ ที่จ่าย 3%</span><input type="checkbox" data-f="whtOn"><i class="no-print"></i></label></span><span class="v" id="tWht">-</span></div>
+        <div class="r net"><span>ยอดชำระสุทธิ</span><span class="v" id="tNet">-</span></div>
       </div>
       <div class="payrows" id="payRows"></div>
       <button class="addrow no-print payadd" id="btnPay"><i data-i="plus"></i> บันทึกรับชำระ (จ่ายบางส่วน / เต็มจำนวน)</button>
@@ -2640,7 +2655,7 @@ function blankInvoice(){
 /* ================= Master data: customers / issuers / services ================= */
 const SCHEMA={
   customers:{key:KEY_CUS,one:'ลูกค้า',desc:'ข้อมูลลูกค้าที่เลือกใส่ในช่อง "เรียกเก็บจาก" ได้ทันที',
-    fields:[['name','ชื่อลูกค้า / บริษัท','text',1],['addr','ที่อยู่','textarea',1],['tax','เลขผู้เสียภาษี'],['contact','ผู้ติดต่อ'],['email','อีเมล'],['phone','เบอร์โทร'],['logo','โลโก้ลูกค้า','image']],
+    fields:[['name','ชื่อลูกค้า / บริษัท','text',1],['addr','ที่อยู่','textarea',1],['tax','เลขผู้เสียภาษี'],['contact','ผู้ติดต่อ'],['email','อีเมล'],['phone','เบอร์โทร'],['logo','โลโก้ลูกค้า','image'],['wht','ลูกค้ารายนี้หักภาษี ณ ที่จ่าย 3%','check',1]],
     sub:x=>[x.contact,(x.addr||'').split('\n')[0]].filter(Boolean).join(' · ')},
   issuers:{key:KEY_ISS,one:'ผู้ออกเอกสาร',desc:'ข้อมูลผู้ออกเอกสาร บัญชีรับเงิน และลายเซ็น (ตั้งค่าเริ่มต้นไว้หนึ่งรายการสำหรับใบใหม่)',
     fields:[['name','ชื่อผู้ออกเอกสาร / บริษัท','text',1],['addr','ที่อยู่','textarea',1],['tax','เลขผู้เสียภาษี'],['phone','เบอร์โทร'],['email','อีเมล'],['signName','ชื่อผู้ลงนาม (ใต้ลายเซ็น)'],
@@ -2678,6 +2693,7 @@ function setIssuer(inv,x){
 function setCustomer(inv,x){
   inv.customerId=x.id;
   inv.customer={name:x.name||'',addr:x.addr||'',tax:x.tax||'',contact:x.contact||'',email:x.email||'',phone:x.phone||''};
+  inv.whtOn=!!x.wht;
 }
 function seedLogo(){
   if(LS.getItem('invoiceApp.seed.scblogo'))return;
@@ -2752,6 +2768,13 @@ function calOpen(){
 function calClose(){if(!clOpen)return;clOpen=false;$('#calp').hidden=true;setNav('btnEditor')}
 const clDue=x=>x.due||x.date||'';
 function clState(x,today){return x.paid?'ok':clDue(x)<today?'late':'due'}
+const clShort=d=>d?new Date(d+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'}):'';
+function clPaidTag(x){
+  const ps=x.payments||[];
+  if(x.paid)return`<span class="pd">✓ รับแล้ว <b>${clShort(x.paid.at)}</b></span>`;
+  if(ps.length)return`<span class="pd">รับ ${money(paidSum(x)).replace(/\.00$/,'')} · ${clShort(ps[ps.length-1].at)}</span>`;
+  return'';
+}
 function clLogo(name){return db('customers').find(c=>c.name===name)?.logo||''}
 function calRender(){
   const all=load(KEY_LIST,[]).filter(x=>!x.void&&clDue(x)),today=todayISO();
@@ -2771,7 +2794,7 @@ function calRender(){
     if(i>=35&&d.getMonth()!==M-1)break;
     const tot=sumOwed(xs.filter(x=>!x.paid));
     h+=`<div class="pc-d${d.getMonth()!==M-1?' out':''}${k===today?' today':''}${k===clDay?' sel':''}" data-d="${k}"><div class="n"><b>${d.getDate()}</b>${tot?`<i>${money(tot).replace(/\.00$/,'')}</i>`:''}</div>`+
-      xs.slice(0,3).map(x=>`<div class="pc-c ${clState(x,today)}" title="${esc((x.customer?.name||'—')+' · #'+x.number+' · '+money(x.total))}"><span class="nm">${esc(x.customer?.name||'—')}</span><span class="am">${money(x.paid?x.total:owed(x)).replace(/\.00$/,'')}</span></div>`).join('')+
+      xs.slice(0,3).map(x=>`<div class="pc-c ${clState(x,today)}" title="${esc((x.customer?.name||'—')+' · #'+x.number+' · '+money(x.total))}"><span class="nm">${esc(x.customer?.name||'—')}</span><span class="am">${money(x.paid?x.total:owed(x)).replace(/\.00$/,'')}</span>${clPaidTag(x)}</div>`).join('')+
       (xs.length>3?`<div class="pc-more">+${xs.length-3} บิล</div>`:'')+'</div>';
   }
   $('#pcGrid').innerHTML=h;
@@ -2922,9 +2945,24 @@ function saveForm(){
   const arr=db(sTab);
   if(!o.id)o.id=uid();
   if(sTab==='issuers'){if(o.isDefault)arr.forEach(y=>y.isDefault=false);else if(!arr.some(y=>y.isDefault&&y.id!==o.id))o.isDefault=true}
-  const i=arr.findIndex(y=>y.id===o.id);if(i>=0)arr[i]=o;else arr.push(o);
+  const i=arr.findIndex(y=>y.id===o.id),was=i>=0?!!arr[i].wht:false;if(i>=0)arr[i]=o;else arr.push(o);
   arr.sort((a,b)=>(b.isDefault?1:0)-(a.isDefault?1:0)||String(a.name).localeCompare(String(b.name),'th'));
-  if(dbSave(sTab,arr)){sSel=o.id;sEdit=false;renderSettings();flash('✓ บันทึก'+S.one+'แล้ว')}
+  if(dbSave(sTab,arr)){sSel=o.id;sEdit=false;renderSettings();flash('✓ บันทึก'+S.one+'แล้ว');
+    if(sTab==='customers'&&!!o.wht!==was)whtApplyOld(o)}
+}
+/* bring saved bills of a customer in line with the customer's withholding-tax setting */
+function whtFix(x,on){
+  const sub=(x.items||[]).reduce((t,it)=>t+(+it.qty||0)*(+it.price||0),0),disc=+x.discount||0;
+  x.whtOn=on;x.wht=on?Math.round((sub-disc)*3)/100:0;x.net=(+x.total||0)-x.wht;recalcPaid(x);x.updated=Date.now();
+}
+async function whtApplyOld(c){
+  const on=!!c.wht,list=load(KEY_LIST,[]),hit=list.filter(x=>!x.void&&(x.customerId===c.id||(x.customer?.name||'').trim()===c.name.trim())&&!!x.whtOn!==on);
+  if(!hit.length)return;
+  if(!await uiAsk({title:on?`ปรับบิลเก่าของ ${c.name} ให้หัก ณ ที่จ่าย 3% ด้วย?`:`ปรับบิลเก่าของ ${c.name} เป็นไม่หัก ณ ที่จ่าย?`,
+    text:`มีบิลที่บันทึกไว้ ${hit.length} ใบ (ไม่รวมบิลที่ยกเลิก) ระบบจะคำนวณยอดหักและยอดสุทธิใหม่ให้ หรือจะเปิดแก้ทีละใบเองก็ได้`,icon:'receipt',ok:`ปรับ ${hit.length} ใบ`,cancel:'ไม่ต้อง'}))return;
+  hit.forEach(x=>whtFix(x,on));store(KEY_LIST,list);
+  if(cur&&hit.some(x=>x.id===cur.id)){cur.whtOn=on;fill();store(KEY_DRAFT,cur)}
+  flash('✓ ปรับบิลเก่า '+hit.length+' ใบแล้ว');
 }
 async function delForm(){
   const S=SCHEMA[sTab];if(!await uiAsk({title:`ลบ${S.one}นี้?`,text:`“${sDraft.name}” จะถูกลบออก`,ok:'ลบ',danger:true}))return;
@@ -3056,14 +3094,16 @@ function renderRows(){
 function totals(){
   const sub=cur.items.reduce((s,it)=>s+(+it.qty||0)*(+it.price||0),0);
   const disc=+cur.discount||0, vat=cur.vatOn?Math.round((sub-disc)*7)/100:0;
-  return{sub,disc,vat,grand:sub-disc+vat};
+  const grand=sub-disc+vat,wht=cur.whtOn?Math.round((sub-disc)*3)/100:0;   // withholding tax 3% on the amount before VAT
+  return{sub,disc,vat,grand,wht,net:grand-wht};
 }
 function calc(){
   const trs=$('#rows').children;
   cur.items.forEach((it,i)=>trs[i].querySelector('.lt').textContent=dash((+it.qty||0)*(+it.price||0)));
   const t=totals();
   $('#tSub').textContent=dash(t.sub);$('#tVat').textContent=dash(t.vat);
-  countTo($('#tGrand'),t.grand);renderPP(t.grand);
+  countTo($('#tGrand'),t.grand);renderPP(t.net);
+  $('#whtRows').classList.toggle('off',!cur.whtOn);$('#tWht').textContent=cur.whtOn?'-'+money(t.wht):'-';$('#tNet').textContent=money(t.net);
   $('#words').textContent=`( ${bahtText(t.grand)} )`;
   renderPayRows();payTerms();
 }
@@ -3091,7 +3131,7 @@ document.querySelectorAll('[data-f]').forEach(el=>{
 });
 /* ---------- payments received (partial or full) ---------- */
 const paidSum=x=>(x.payments||[]).reduce((t,p)=>t+(+p.amount||0),0);
-const billTotal=x=>x===cur?totals().grand:(+x.total||0);
+const billTotal=x=>x===cur?totals().net:(x.net!=null?+x.net:(+x.total||0));
 const owed=x=>x.paid&&!(x.payments||[]).length?0:Math.max(0,Math.round((billTotal(x)-paidSum(x))*100)/100);
 function payDialog(x){return new Promise(done=>{
   const rem=owed(x),next=addDays(todayISO(),7);
@@ -3187,7 +3227,7 @@ function setAuto(st,t){const a=$('#autoInfo');a.classList.toggle('warn',st==='wa
 const meaningful=c=>(c.customer?.name||'').trim()&&c.items.some(it=>(it.desc||'').trim()||+it.price);
 function persist(){
   const list=load(KEY_LIST,[]);
-  cur.total=totals().grand;cur.updated=Date.now();
+  {const t=totals();cur.total=t.grand;cur.wht=t.wht;cur.net=t.net}cur.updated=Date.now();
   const i=list.findIndex(x=>x.id===cur.id);
   if(i>=0)list[i]=structuredClone(cur);else list.push(structuredClone(cur));
   profile={issuer:structuredClone(cur.issuer),bank:structuredClone(cur.bank),signature:cur.signature,bankLogo:cur.bankLogo};
@@ -3333,6 +3373,12 @@ function renderList(){
     ${rows.length>1||fm.value?`<table>${rows.map(([n,v])=>`<tr><td class="nm" data-c="${esc(n)}">${esc(n)}</td><td class="c">${v.n} ใบ</td><td class="r">${money(v.t)}</td></tr>`).join('')}</table>`:''}`:'';
   $('#stat').style.display=all.length?'':'none';
   $('#stat').querySelectorAll('[data-c]').forEach(td=>td.onclick=()=>{fc.value=td.dataset.c;renderList()});
+  // withholding tax summary (3%) for the filtered bills
+  const wl=list.filter(x=>live(x)&&+x.wht>0),wb={};wl.forEach(x=>{const n=x.customer?.name||'—';(wb[n]??={n:0,w:0});wb[n].n++;wb[n].w+=+x.wht});
+  const ws=$('#wsum');ws.hidden=!wl.length;
+  if(wl.length)ws.innerHTML=`<div class="row1"><span>ถูกหัก ณ ที่จ่าย 3% · ${fm.value?monthName(fm.value):'ทุกเดือน'} · ${wl.length} ใบ</span><b>${money(wl.reduce((t,x)=>t+(+x.wht),0))} ฿</b></div>
+    <table>${Object.entries(wb).sort((a,b)=>b[1].w-a[1].w).map(([n,v])=>`<tr><td>${esc(n)}</td><td class="c">${v.n} ใบ</td><td class="r">${money(v.w)}</td></tr>`).join('')}</table>
+    <div class="nt">ใช้ตรวจกับหนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) ที่ได้จากลูกค้า</div>`;
 
   const box=$('#list');box.innerHTML=list.length?'':`<div class="empty">${all.length?'ไม่พบใบที่ตรงกับตัวกรอง':'ยังไม่มีใบที่บันทึกไว้'}</div>`;
   let curM=null;
