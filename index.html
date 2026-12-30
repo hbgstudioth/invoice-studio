@@ -287,6 +287,9 @@
   .payrows .r{display:flex;justify-content:space-between;align-items:center;padding:1.4mm 0;border-bottom:1px solid var(--line);font-size:9pt;font-variant-numeric:tabular-nums}
   .payrows .r span:first-child{color:var(--ink2)}.payrows .r .v{font-weight:500;color:#2e7d4f}
   .payrows .r .x{border:0;background:none;color:var(--gray);cursor:pointer;margin-left:4px;padding:0 2px;font-size:11px}.payrows .r .x:hover{color:#b2233a}
+  .instdue{margin-top:2.2mm;border:1.5px solid var(--purple);border-radius:3mm;padding:2.2mm 3.5mm;display:flex;justify-content:space-between;align-items:center;gap:3mm;background:var(--psoft)}
+  .instdue .t{font-size:9pt;color:var(--purple);font-weight:500;line-height:1.35}.instdue .t small{display:block;font-weight:400;color:var(--ink2);font-size:7.5pt}
+  .instdue .v{font-size:15pt;font-weight:500;color:var(--purple);font-variant-numeric:tabular-nums;white-space:nowrap}.instdue .v small{font-size:8pt;margin-left:1mm}
   .payrows .r.rem{border-bottom:0;padding-top:2mm}.payrows .r.rem span:first-child{color:var(--ink);font-weight:500}.payrows .r.rem .v{color:var(--purple);font-size:12pt}
   .payrows .r.done .v{color:#2e7d4f;font-size:10pt}
   .payadd{margin-top:2mm;font-size:11px;width:100%;justify-content:center}
@@ -1174,6 +1177,7 @@
         <div class="r net"><span>ยอดโอนสุทธิ <small>(หักภาษีแล้ว)</small></span><span class="v" id="tNet">-</span></div>
         <div class="whtnote">ยอดนี้หักภาษี ณ ที่จ่าย 3% แล้ว โปรดโอนตามยอดนี้ และส่งหนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) ให้ผู้ออกเอกสาร</div>
       </div>
+      <div class="instdue" id="instDue" hidden></div>
       <div class="payrows" id="payRows"></div>
       <button class="addrow no-print payadd" id="btnPay"><i data-i="plus"></i> บันทึกรับชำระ (จ่ายบางส่วน / เต็มจำนวน)</button>
     </div>
@@ -3190,7 +3194,7 @@ function calc(){
   cur.items.forEach((it,i)=>trs[i].querySelector('.lt').textContent=dash((+it.qty||0)*(+it.price||0)));
   const t=totals();
   $('#tSub').textContent=dash(t.sub);$('#tVat').textContent=dash(t.vat);
-  countTo($('#tGrand'),t.grand);renderPP(t.net);
+  countTo($('#tGrand'),t.grand);renderPP(isInst(cur)?(()=>{const nx=instRows(cur).find(r=>!r.paidAt);return nx?nx.amt-nx.got:t.net})():t.net);
   $('#whtRows').classList.toggle('off',!cur.whtOn);$('#tWht').textContent=cur.whtOn?'-'+money(t.wht):'-';$('#tNet').textContent=money(t.net);
   $('#words').textContent=`( ${bahtText(t.grand)} )`;
   renderPayRows();payTerms();
@@ -3316,9 +3320,13 @@ let _instSig='';
 function instUI(){
   const ed=$('#instEd'),ul=$('#termMain').parentNode;ul.querySelectorAll('.inst-li').forEach(e=>e.remove());
   const on=isInst(cur);ed.hidden=!on;$('#termMain').hidden=on;
+  const dbx=$('#instDue');dbx.hidden=!on;
   if(!on){_instSig='';return}
   instSync(cur);
   const rs=instRows(cur),st=$('#termStart');
+  {const nx=rs.find(r=>!r.paidAt);
+    dbx.innerHTML=nx?`<div class="t">ยอดชำระงวดนี้ · งวด ${nx.i+1}/${nx.n}<small>ชำระภายใน ${thaiShort(nx.due)}</small></div><div class="v">${money(nx.amt-nx.got)}<small>THB</small></div>`
+      :`<div class="t">ชำระครบทุกงวดแล้ว</div><div class="v">✓</div>`}
   rs.forEach(r=>{const li=document.createElement('li');li.className='inst-li';
     li.textContent=`งวด ${r.i+1} (${+(+cur.inst[r.i].pct||0).toFixed(2)}%) ${money(r.amt)} บาท · ภายใน ${thaiShort(r.due)}`+(r.paidAt?` · ชำระแล้ว ${thaiShort(r.paidAt)}`:r.got>0?` · ชำระแล้ว ${money(r.got)}`:'');
     ul.insertBefore(li,st)});
