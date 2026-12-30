@@ -3326,13 +3326,13 @@ function instUI(){
   instSync(cur);
   const rs=instRows(cur),st=$('#termStart');
   {const nx=rs.find(r=>!r.paidAt);
-    dbx.innerHTML=nx?`<div class="t">ยอดชำระงวดนี้ · งวด ${nx.i+1}/${nx.n}<small>ชำระภายใน ${thaiShort(nx.due)}${cur.instFull!==false&&!rs.some(r=>r.got>0)?` · กรณีชำระเต็มจำนวน ${money(billTotal(cur))}`:''}</small></div><div class="v">${money(nx.amt-nx.got)}<small>THB</small></div>`
+    dbx.innerHTML=nx?`<div class="t">ยอดชำระงวดนี้ · งวด ${nx.i+1}/${nx.n}<small>ชำระภายใน ${thaiShort(nx.due)}${cur.instFull===true&&!rs.some(r=>r.got>0)?` · หรือเต็มจำนวน ${money(billTotal(cur))}`:''}</small></div><div class="v">${money(nx.amt-nx.got)}<small>THB</small></div>`
       :`<div class="t">ชำระครบทุกงวดแล้ว</div><div class="v">✓</div>`}
   rs.forEach(r=>{const li=document.createElement('li');li.className='inst-li';
     li.textContent=`งวด ${r.i+1} (${+(+cur.inst[r.i].pct||0).toFixed(2)}%) ${money(r.amt)} บาท · ภายใน ${thaiShort(r.due)}`+(r.paidAt?` · ชำระแล้ว ${thaiShort(r.paidAt)}`:r.got>0?` · ชำระแล้ว ${money(r.got)}`:'');
     ul.insertBefore(li,st)});
-  if(cur.instFull!==false&&rs.length&&!rs.some(r=>r.got>0)){const li=document.createElement('li');li.className='inst-li';
-    li.textContent=`กรณีชำระเต็มจำนวน ${money(billTotal(cur))} บาท · ภายใน ${thaiShort(rs[0].due)}`;ul.insertBefore(li,st)}
+  if(cur.instFull===true&&rs.length&&!rs.some(r=>r.got>0)){const li=document.createElement('li');li.className='inst-li';
+    li.textContent=`สามารถชำระเต็มจำนวน ${money(billTotal(cur))} บาท ในงวดแรกได้`;ul.insertBefore(li,st)}
   // last row's percent is always "what's left"
   const last=cur.inst[cur.inst.length-1],others=cur.inst.slice(0,-1).reduce((t,r)=>t+(+r.pct||0),0);last.pct=Math.round((100-others)*100)/100;
   const sig=cur.id+':'+cur.inst.length;
@@ -3343,7 +3343,7 @@ function instUI(){
       <span class="datewrap" title="ชำระภายในวันที่"><span>${thaiDate(r.due)}</span><input type="date" value="${r.due||''}"></span>
       ${r.paidAt?`<span class="ok" title="ชำระแล้ว ${thaiDate(r.paidAt)}">✓</span>`:r.got>0?`<span class="ok" title="รับแล้ว ${money(r.got)}">◐</span>`:''}
       ${rs.length>2?`<button class="x" title="ลบงวดนี้">✕</button>`:''}</div>`).join('')+
-      `<label class="full"><input type="checkbox" ${cur.instFull!==false?'checked':''}> แจ้งลูกค้าว่าชำระเต็มจำนวนครั้งเดียวได้</label><button class="add">＋ เพิ่มงวด</button><div class="sum${others>100.004?' bad':''}">${others>100.004?'เปอร์เซ็นต์รวมเกิน 100% ปรับงวดก่อนหน้าให้น้อยลง':'งวดสุดท้ายคิดจากยอดที่เหลือให้อัตโนมัติ'}</div>`;
+      `<label class="full"><input type="checkbox" ${cur.instFull===true?'checked':''}> แจ้งลูกค้าว่าชำระเต็มจำนวนครั้งเดียวได้</label><button class="add">＋ เพิ่มงวด</button><div class="sum${others>100.004?' bad':''}">${others>100.004?'เปอร์เซ็นต์รวมเกิน 100% ปรับงวดก่อนหน้าให้น้อยลง':'งวดสุดท้ายคิดจากยอดที่เหลือให้อัตโนมัติ'}</div>`;
     ed.querySelectorAll('.ir').forEach(row=>{const i=+row.dataset.i,it=cur.inst[i];
       const upd=()=>{instSync(cur);shows();calc();dirty();fit()};
       row.querySelector('.pc').addEventListener('input',e=>{it.pct=Math.max(0,+e.target.value||0);upd()});
