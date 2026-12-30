@@ -280,7 +280,7 @@
   .payrows .r.done .v{color:#2e7d4f;font-size:10pt}
   .payadd{margin-top:2mm;font-size:11px;width:100%;justify-content:center}
   .dd-pop.cal{z-index:160}
-  .pay-f{padding:6px 24px 0;display:grid;gap:10px}.pay-f label{font-size:12px;color:var(--ink2);display:grid;gap:4px}
+  .pay-f{padding:6px 24px 0;display:grid;gap:10px}.pay-f label,.pay-f .fl{font-size:12px;color:var(--ink2);display:grid;gap:4px}.pay-f .fl[hidden]{display:none}
   .pay-f .datewrap{border:1px solid var(--line);border-radius:10px;padding:10px 13px;margin:0;font-size:14px;background:#fff}
   .pay-f .rem{font-size:12.5px;color:var(--gray)}.pay-f .rem b{color:var(--purple);font-weight:500}
   .paymode{display:inline-flex;gap:3px;margin:1.6mm 0 .4mm;padding:2px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
@@ -3099,9 +3099,9 @@ function payDialog(x){return new Promise(done=>{
   m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><header><div class="tile">${ic('bank')}</div><div><h3>บันทึกรับชำระ #${esc(x.number)}</h3><p>ยอดบิล ${money(billTotal(x))} บาท · ค้างอยู่ ${money(rem)} บาท</p></div></header>
     <div class="pay-f">
       <label>ยอดที่ได้รับ (บาท)<input class="cp-in" type="number" step="0.01" min="0" id="pfAmt" value="${rem}"></label>
-      <label>วันที่ได้รับ<div class="datewrap" id="pfAtW"><span></span><input type="date" id="pfAt" value="${todayISO()}"></div></label>
+      <div class="fl">วันที่ได้รับ<div class="datewrap" id="pfAtW"><span></span><input type="date" id="pfAt" value="${todayISO()}"></div></div>
       <div class="rem" id="pfRem"></div>
-      <label id="pfNextL">ส่วนที่เหลือ ชำระภายในวันที่<div class="datewrap" id="pfNextW"><span></span><input type="date" id="pfNext" value="${x.due&&x.due>todayISO()?x.due:next}"></div></label>
+      <div class="fl" id="pfNextL">ส่วนที่เหลือ ชำระภายในวันที่<div class="datewrap" id="pfNextW"><span></span><input type="date" id="pfNext" value="${x.due&&x.due>todayISO()?x.due:next}"></div></div>
     </div>
     <footer><button class="btn" data-a="0">ยกเลิก</button><button class="btn pri" data-a="1">บันทึก</button></footer></div>`;
   document.body.appendChild(m);
