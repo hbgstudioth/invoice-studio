@@ -316,6 +316,7 @@
   .insted .ir .datewrap{border:1px solid var(--line);border-radius:6px;padding:2px 7px;cursor:pointer;background:#fff}
   .insted .ir .ok{color:#2e7d4f;font-size:8pt}
   .insted .ir .x{border:0;background:none;color:var(--gray);cursor:pointer;font-size:11px}.insted .ir .x:hover{color:#b2233a}
+  .insted .full{display:flex;align-items:center;gap:5px;font-size:8pt;color:var(--ink2);cursor:pointer}
   .insted .add{align-self:flex-start;border:1px dashed var(--line);background:none;border-radius:999px;padding:2px 10px;font:inherit;font-size:8pt;color:var(--purple);cursor:pointer}
   .insted .sum{font-size:8pt;color:var(--gray);white-space:nowrap}.insted .sum:not(.bad){display:none}.insted .sum.bad{color:#b2233a}
   @media screen{.terms li.inst-li{display:none}}
@@ -3325,11 +3326,13 @@ function instUI(){
   instSync(cur);
   const rs=instRows(cur),st=$('#termStart');
   {const nx=rs.find(r=>!r.paidAt);
-    dbx.innerHTML=nx?`<div class="t">ยอดชำระงวดนี้ · งวด ${nx.i+1}/${nx.n}<small>ชำระภายใน ${thaiShort(nx.due)}</small></div><div class="v">${money(nx.amt-nx.got)}<small>THB</small></div>`
+    dbx.innerHTML=nx?`<div class="t">ยอดชำระงวดนี้ · งวด ${nx.i+1}/${nx.n}<small>ชำระภายใน ${thaiShort(nx.due)}${cur.instFull!==false&&!rs.some(r=>r.got>0)?` · หรือชำระเต็ม ${money(billTotal(cur))}`:''}</small></div><div class="v">${money(nx.amt-nx.got)}<small>THB</small></div>`
       :`<div class="t">ชำระครบทุกงวดแล้ว</div><div class="v">✓</div>`}
   rs.forEach(r=>{const li=document.createElement('li');li.className='inst-li';
     li.textContent=`งวด ${r.i+1} (${+(+cur.inst[r.i].pct||0).toFixed(2)}%) ${money(r.amt)} บาท · ภายใน ${thaiShort(r.due)}`+(r.paidAt?` · ชำระแล้ว ${thaiShort(r.paidAt)}`:r.got>0?` · ชำระแล้ว ${money(r.got)}`:'');
     ul.insertBefore(li,st)});
+  if(cur.instFull!==false&&rs.length&&!rs.some(r=>r.got>0)){const li=document.createElement('li');li.className='inst-li';
+    li.textContent=`หรือชำระเต็มจำนวน ${money(billTotal(cur))} บาท ครั้งเดียวภายใน ${thaiShort(rs[0].due)} ก็ได้`;ul.insertBefore(li,st)}
   // last row's percent is always "what's left"
   const last=cur.inst[cur.inst.length-1],others=cur.inst.slice(0,-1).reduce((t,r)=>t+(+r.pct||0),0);last.pct=Math.round((100-others)*100)/100;
   const sig=cur.id+':'+cur.inst.length;
@@ -3340,7 +3343,7 @@ function instUI(){
       <span class="datewrap" title="ชำระภายในวันที่"><span>${thaiDate(r.due)}</span><input type="date" value="${r.due||''}"></span>
       ${r.paidAt?`<span class="ok" title="ชำระแล้ว ${thaiDate(r.paidAt)}">✓</span>`:r.got>0?`<span class="ok" title="รับแล้ว ${money(r.got)}">◐</span>`:''}
       ${rs.length>2?`<button class="x" title="ลบงวดนี้">✕</button>`:''}</div>`).join('')+
-      `<button class="add">＋ เพิ่มงวด</button><div class="sum${others>100.004?' bad':''}">${others>100.004?'เปอร์เซ็นต์รวมเกิน 100% ปรับงวดก่อนหน้าให้น้อยลง':'งวดสุดท้ายคิดจากยอดที่เหลือให้อัตโนมัติ'}</div>`;
+      `<label class="full"><input type="checkbox" ${cur.instFull!==false?'checked':''}> แจ้งลูกค้าว่าชำระเต็มจำนวนครั้งเดียวได้</label><button class="add">＋ เพิ่มงวด</button><div class="sum${others>100.004?' bad':''}">${others>100.004?'เปอร์เซ็นต์รวมเกิน 100% ปรับงวดก่อนหน้าให้น้อยลง':'งวดสุดท้ายคิดจากยอดที่เหลือให้อัตโนมัติ'}</div>`;
     ed.querySelectorAll('.ir').forEach(row=>{const i=+row.dataset.i,it=cur.inst[i];
       const upd=()=>{instSync(cur);shows();calc();dirty();fit()};
       row.querySelector('.pc').addEventListener('input',e=>{it.pct=Math.max(0,+e.target.value||0);upd()});
@@ -3350,6 +3353,7 @@ function instUI(){
       di.addEventListener('input',()=>{it.due=di.value;w.firstElementChild.textContent=thaiDate(di.value);_instSig='';upd()});
       const x=row.querySelector('.x');if(x)x.onclick=()=>{cur.inst.splice(i,1);_instSig='';upd()};
     });
+    ed.querySelector('.full input').onchange=e=>{cur.instFull=e.target.checked;shows();calc();dirty();fit()};
     ed.querySelector('.add').onclick=()=>{const l=cur.inst[cur.inst.length-1];
       const h=Math.round((+l.pct||0)*50)/100;l.pct=h;cur.inst.push({due:addDays(l.due||cur.due,30),pct:h});_instSig='';shows();calc();dirty();fit()};
   }else{ // keep focus while typing: only refresh the other numbers
