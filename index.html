@@ -297,7 +297,12 @@
   .paymode{display:inline-flex;gap:3px;margin:1.6mm 0 .4mm;padding:2px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
   .paymode button{white-space:nowrap;border:0;background:none;border-radius:999px;padding:3px 10px;font-size:11px;color:var(--ink2);cursor:pointer;font-family:inherit}
   .paymode button.on{background:#fff;color:var(--purple);box-shadow:0 1px 3px rgba(30,10,60,.15);font-weight:500}
-  .docmeta .mstart.hide{display:none}
+  .docmeta .mstart.hide,.docmeta .mend.hide{display:none}
+  .worked{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:1.2mm 0 .4mm;font-size:8pt;color:var(--ink2)}
+  .worked>span{margin-right:3px}
+  .worked button{border:0;cursor:pointer;font:inherit;font-size:7.5pt;padding:2px 8px}
+  .worked button.on{box-shadow:0 0 0 1.5px var(--c)}
+  .worked button.none{background:var(--soft);color:var(--gray);border-radius:99px}.worked button.none.on{box-shadow:0 0 0 1.5px var(--gray)}
   .terms .note{margin:1mm 0 0 4mm;max-width:100%}
   .insted{margin:1.2mm 0 .6mm;display:flex;flex-direction:column;gap:1.2mm;font-size:8.5pt}
   .insted .ir{display:flex;align-items:center;gap:4px;white-space:nowrap}
@@ -1090,6 +1095,7 @@
         <div class="k"><i data-i="calendar"></i>วันที่</div><div class="v"><div class="datewrap"><span data-show="date"></span><input type="date" data-f="date"></div></div>
         <div class="k"><i data-i="clock"></i>ครบกำหนด</div><div class="v"><div class="datewrap"><span data-show="due"></span><input type="date" data-f="due"></div></div>
         <div class="k mstart"><i data-i="calendar"></i>เริ่มงาน</div><div class="v mstart"><div class="datewrap"><span data-show="start"></span><input type="date" data-f="start"></div></div>
+        <div class="k mend"><i data-i="calendar"></i>สิ้นสุด</div><div class="v mend"><div class="datewrap"><span data-show="end"></span><input type="date" data-f="end"></div></div>
         <div class="k"><i data-i="link"></i>อ้างอิง</div><div class="v"><input class="ed" data-f="ref" placeholder="-"></div>
       </div>
     </div>
@@ -1147,6 +1153,7 @@
         <div class="lbl"><i data-i="note"></i>เงื่อนไขการชำระเงิน · <span class="en">Terms</span></div>
         <div class="paymode no-print" id="payMode" title="เลือกเงื่อนไขการชำระ (ใบใหม่จะใช้แบบล่าสุดที่เลือก)"><button data-m="due">ชำระตามวันครบกำหนด</button><button data-m="before">ก่อนเริ่มงาน</button><button data-m="inst">แบ่งงวด</button></div>
         <div class="insted no-print" id="instEd" hidden></div>
+        <div class="worked no-print" id="workEd"></div>
         <ul>
           <li id="termMain"></li>
           <li id="termStart" hidden></li>
@@ -2807,6 +2814,7 @@ onPick($('#pickIssuer'),'issuers',x=>{setIssuer(cur,x);fill();dirty();play($('.i
 onPick($('#pickCustomer'),'customers',x=>{setCustomer(cur,x);fill();dirty();play($('.billto'),'glow');stagger([$('.billto .cname'),$('.billto .addr'),...$('.billto .grid').children],0,45);flash('ใช้ข้อมูลลูกค้า · '+x.name)});
 onPick($('#pickService'),'services',x=>{
   const it={desc:x.name||'',qty:+x.qty||1,price:+x.price||0};
+  const sd=srvDur(x);if(sd&&durEnd('2000-01-01',sd)){workSet(sd);fill()}
   const last=cur.items[cur.items.length-1];
   if(last&&!last.desc&&!+last.price)cur.items[cur.items.length-1]=it;else cur.items.push(it);
   renderRows();calc();dirty();fit();refreshPickers();const rr=$('#rows').children;play(rr[rr.length-1],'enter');
@@ -3006,7 +3014,7 @@ function renderForm(){
   }else{$('#sSave').onclick=saveForm;if(!isNew)$('#sCancel').onclick=()=>{sEdit=false;renderForm()}}
   if(view){$('#sDel').onclick=delForm;$('#sUse').onclick=()=>{saveForm();const y=db(sTab).find(z=>z.id===sSel);if(!y)return;
       if(sTab==='issuers'){setIssuer(cur,y);fill()}else if(sTab==='customers'){setCustomer(cur,y);fill()}
-      else{const it={desc:y.name,qty:+y.qty||1,price:+y.price||0};const l=cur.items[cur.items.length-1];
+      else{const it={desc:y.name,qty:+y.qty||1,price:+y.price||0};{const sd=srvDur(y);if(sd&&durEnd('2000-01-01',sd))workSet(sd)}const l=cur.items[cur.items.length-1];
         if(l&&!l.desc&&!+l.price)cur.items[cur.items.length-1]=it;else cur.items.push(it);fill()}
       dirty();closeSettings();flash('ใช้ข้อมูลแล้ว')}}
   if(!view)$('#sForm').querySelector('[data-k]')?.focus();
@@ -3122,15 +3130,19 @@ $('#btnVoid').onclick=()=>{if(cur)setVoid(cur.id,!cur.void)};
 function shows(){
   document.querySelectorAll('[data-show]').forEach(el=>{
     const k=el.dataset.show,v=getPath(cur,k);
-    el.textContent=(k==='date'||k==='due'||k==='start')?thaiDate(v):(v||'');
+    el.textContent=(k==='date'||k==='due'||k==='start'||k==='end')?thaiDate(v):(v||'');
   });
   const before=cur.payMode==='before';
   document.querySelectorAll('.mstart').forEach(e=>e.classList.toggle('hide',!before&&!cur.start));
+  document.querySelectorAll('.mend').forEach(e=>e.classList.toggle('hide',!cur.end));
+  workUI();
   const inst=isInst(cur);
   $('#payMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===(inst?'inst':before?'before':'due')));
   $('#termMain').textContent=before?`ชำระเต็มจำนวนก่อนเริ่มงาน ภายในวันที่ ${thaiDate(cur.due)}`:`ชำระภายในวันที่ ${thaiDate(cur.due)}`;
   const ts=$('#termStart');ts.hidden=!before&&!cur.start;
   ts.textContent=before?(cur.start?`เริ่มงานวันที่ ${thaiDate(cur.start)} หลังได้รับชำระเรียบร้อยแล้ว`:'เริ่มงานหลังได้รับชำระเรียบร้อยแล้ว'):`เริ่มงานวันที่ ${thaiDate(cur.start)}`;
+  if(cur.start&&cur.end){const lb=cur.dur&&durEnd(cur.start,cur.dur)===cur.end?cur.dur:'';
+    ts.textContent=`ระยะเวลางาน${lb?' '+lb:''} ตั้งแต่วันที่ ${thaiDate(cur.start)} ถึงวันที่ ${thaiDate(cur.end)}`+(before?' เริ่มงานหลังได้รับชำระเรียบร้อยแล้ว':'')}
   payTerms();
   $('#dueLbl').innerHTML=ic('clock')+(inst?'ครบกำหนดงวดถัดไป · <span class="en">Next installment</span>':(cur.payments||[]).length&&owed(cur)>0.004?'ครบกำหนดส่วนที่เหลือ · <span class="en">Balance due</span>':before?'ชำระก่อนเริ่มงาน · <span class="en">Pay before start</span>':'ครบกำหนดชำระ · <span class="en">Due date</span>');
   if(inst)$('[data-show="due"]')&&document.querySelectorAll('[data-show="due"]').forEach(el=>el.textContent=thaiDate(cur.due));
@@ -3261,6 +3273,28 @@ function renderPayRows(){
     ps.splice(+b.dataset.i,1);if(!ps.length){delete cur.payments;delete cur.paid}else recalcPaid(cur);fill();dirty()});
 }
 
+/* ----- work period: start + duration (from the chosen service, or the chips under the terms) → end date ----- */
+function durEnd(start,dur){
+  const m=String(dur||'').toLowerCase().replace(/\s+/g,'').match(/^(\d+)(วัน|days?|d|สัปดาห์|อาทิตย์|weeks?|w|เดือน|months?|m|ปี|years?|y)$/);
+  if(!start||!m)return'';const n=+m[1],u=m[2],d=new Date(start+'T00:00:00');
+  if(/^(เดือน|m)/.test(u))d.setMonth(d.getMonth()+n);else if(/^(ปี|y)/.test(u))d.setFullYear(d.getFullYear()+n);
+  else d.setDate(d.getDate()+n*(/^(สัปดาห์|อาทิตย์|w)/.test(u)?7:1));
+  d.setDate(d.getDate()-1);return iso(d);
+}
+function durThai(dur){const m=String(dur||'').toLowerCase().replace(/\s+/g,'').match(/^(\d+)(วัน|days?|d|สัปดาห์|อาทิตย์|weeks?|w|เดือน|months?|m|ปี|years?|y)$/);
+  if(!m)return dur;const u=m[2];return m[1]+' '+(/^(เดือน|m)/.test(u)?'เดือน':/^(ปี|y)/.test(u)?'ปี':/^(สัปดาห์|อาทิตย์|w)/.test(u)?'สัปดาห์':'วัน')}
+function workSet(dur){dur=durThai(dur);
+  if(!dur||!durEnd('2000-01-01',dur)){delete cur.dur;delete cur.end;return}
+  cur.dur=dur;if(!cur.start)cur.start=cur.payMode==='before'?addDays(cur.due||cur.date,1):cur.date;cur.end=durEnd(cur.start,dur);
+}
+function workUI(){
+  const box=$('#workEd'),lb=cur.dur&&cur.end&&durEnd(cur.start,cur.dur)===cur.end?cur.dur:'';
+  const opts=[...SRV_DURS];if(lb&&!opts.includes(lb))opts.unshift(lb);
+  box.innerHTML=`<span>ระยะเวลางาน</span>`+opts.map(d=>`<button class="dtag${d===lb?' on':''}" style="--c:${durColor(d)}" data-d="${esc(d)}">${esc(d)}</button>`).join('')+
+    `<button class="none${!cur.end?' on':''}" data-d="">ไม่ระบุ</button>`;
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{workSet(b.dataset.d);fill();dirty()});
+}
+
 /* ----- installments: payMode 'inst', inst=[{due,pct}] (last row takes whatever is left). Payments fill the installments in order. ----- */
 const isInst=x=>x&&x.payMode==='inst'&&(x.inst||[]).length>0;
 function instDefault(d){return[{due:d,pct:50},{due:addDays(d,30),pct:50}]}
@@ -3319,6 +3353,8 @@ $('#payMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;cons
   if(m==='before'){cur.payMode='before';if(!cur.start||cur.start<=cur.due)cur.start=addDays(cur.due||cur.date,1)}
   else if(m==='inst'){cur.payMode='inst';if(!(cur.inst||[]).length)cur.inst=instDefault(cur.due||addDays(cur.date,7))}else delete cur.payMode;
   try{LS.setItem(KEY_PAYMODE,m)}catch{}fill();dirty()};
+$('[data-f="start"]').addEventListener('input',()=>{if(cur.dur&&cur.start){cur.end=durEnd(cur.start,cur.dur);shows()}});
+$('[data-f="end"]').addEventListener('input',()=>{if(!cur.end)delete cur.dur;shows()});
 $('[data-f="start"]').addEventListener('input',()=>{ // pay-before-start: keep the pay-by date before the start date
   if(cur.payMode==='before'&&cur.start&&cur.due>=cur.start){let d=addDays(cur.start,-1);if(cur.date&&d<cur.date)d=cur.date;cur.due=d;fill()}});
 document.querySelectorAll('.datewrap').forEach(w=>w.addEventListener('click',e=>{e.stopPropagation();openCal(w,w.querySelector('input'))}));
