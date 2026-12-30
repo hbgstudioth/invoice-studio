@@ -273,6 +273,16 @@
   .terms ul{margin:1.5mm 0 0;padding-left:4mm}
   .terms li{margin:.6mm 0}
   .terms li::marker{color:var(--purple)}
+  .payrows .r{display:flex;justify-content:space-between;align-items:center;padding:1.4mm 0;border-bottom:1px solid var(--line);font-size:9pt;font-variant-numeric:tabular-nums}
+  .payrows .r span:first-child{color:var(--ink2)}.payrows .r .v{font-weight:500;color:#2e7d4f}
+  .payrows .r .x{border:0;background:none;color:var(--gray);cursor:pointer;margin-left:4px;padding:0 2px;font-size:11px}.payrows .r .x:hover{color:#b2233a}
+  .payrows .r.rem{border-bottom:0;padding-top:2mm}.payrows .r.rem span:first-child{color:var(--ink);font-weight:500}.payrows .r.rem .v{color:var(--purple);font-size:12pt}
+  .payrows .r.done .v{color:#2e7d4f;font-size:10pt}
+  .payadd{margin-top:2mm;font-size:11px;width:100%;justify-content:center}
+  .dd-pop.cal{z-index:160}
+  .pay-f{padding:6px 24px 0;display:grid;gap:10px}.pay-f label{font-size:12px;color:var(--ink2);display:grid;gap:4px}
+  .pay-f .datewrap{border:1px solid var(--line);border-radius:10px;padding:10px 13px;margin:0;font-size:14px;background:#fff}
+  .pay-f .rem{font-size:12.5px;color:var(--gray)}.pay-f .rem b{color:var(--purple);font-weight:500}
   .paymode{display:inline-flex;gap:3px;margin:1.6mm 0 .4mm;padding:2px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
   .paymode button{border:0;background:none;border-radius:999px;padding:3px 10px;font-size:11px;color:var(--ink2);cursor:pointer;font-family:inherit}
   .paymode button.on{background:#fff;color:var(--purple);box-shadow:0 1px 3px rgba(30,10,60,.15);font-weight:500}
@@ -629,6 +639,7 @@
   .pc-it.paid{background:#f7fbf8}.pc-it.paid .a{color:#2e7d4f}
   .btn.okb{color:#2e7d4f;border-color:#bfe3cc}.btn.okb:hover{background:#e3f5ea}
   .pc-empty{color:var(--gray);font-size:12.5px;text-align:center;padding:30px 10px}
+  .card .pbadge.part{color:#8a5a00;background:#fff3d6}
   .card .pbadge{display:inline-block;font-size:10.5px;font-weight:500;color:#2e7d4f;background:#e3f5ea;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
   @media (max-width:1100px){.pc-body{grid-template-columns:1fr}.pc-side{border-left:0;border-top:1px solid var(--line)}.pc-sum{grid-template-columns:repeat(2,1fr)}}
 
@@ -1099,6 +1110,8 @@
         <div><div class="lbl">Total</div><div class="th">จำนวนเงินทั้งสิ้น</div></div>
         <div class="amt"><span id="tGrand">0.00</span><small>THB</small></div>
       </div>
+      <div class="payrows" id="payRows"></div>
+      <button class="addrow no-print payadd" id="btnPay"><i data-i="plus"></i> บันทึกรับชำระ (จ่ายบางส่วน / เต็มจำนวน)</button>
     </div>
   </section>
 
@@ -2744,21 +2757,21 @@ function calRender(){
   const all=load(KEY_LIST,[]).filter(x=>!x.void&&clDue(x)),today=todayISO();
   const [Y,M]=clYM.split('-').map(Number),first=new Date(Y,M-1,1),start=new Date(Y,M-1,1-first.getDay());
   const inMonth=all.filter(x=>clDue(x).slice(0,7)===clYM);
-  const sum=(a)=>a.reduce((t,x)=>t+(+x.total||0),0);
-  const due=inMonth.filter(x=>!x.paid),paid=inMonth.filter(x=>x.paid),late=all.filter(x=>!x.paid&&clDue(x)<today);
+  const sum=(a)=>a.reduce((t,x)=>t+(+x.total||0),0),sumOwed=a=>a.reduce((t,x)=>t+owed(x),0),sumGot=a=>a.reduce((t,x)=>t+(+x.total||0)-owed(x),0);
+  const due=inMonth.filter(x=>!x.paid),paid=inMonth.filter(x=>x.paid||(x.payments||[]).length),late=all.filter(x=>!x.paid&&clDue(x)<today);
   $('#pcSub').textContent=monthName(clYM);
   $('#pcSum').innerHTML=`<div class="pc-k"><span>ทั้งหมดเดือนนี้</span><b>${money(sum(inMonth))}</b><small>${inMonth.length} บิล</small></div>
-    <div class="pc-k due"><span>รอรับเงิน</span><b>${money(sum(due))}</b><small>${due.length} บิล</small></div>
-    <div class="pc-k ok"><span>รับเงินแล้ว</span><b>${money(sum(paid))}</b><small>${paid.length} บิล</small></div>
-    <div class="pc-k late"><span>เกินกำหนด (ทุกเดือน)</span><b>${money(sum(late))}</b><small>${late.length} บิล</small></div>`;
+    <div class="pc-k due"><span>รอรับเงิน</span><b>${money(sumOwed(due))}</b><small>${due.length} บิล</small></div>
+    <div class="pc-k ok"><span>รับเงินแล้ว</span><b>${money(sumGot(paid))}</b><small>${paid.length} บิล</small></div>
+    <div class="pc-k late"><span>เกินกำหนด (ทุกเดือน)</span><b>${money(sumOwed(late))}</b><small>${late.length} บิล</small></div>`;
   const by={};all.forEach(x=>(by[clDue(x)]??=[]).push(x));
   let h='';
   for(let i=0;i<42;i++){
     const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d),xs=(by[k]||[]).sort((a,b)=>(+b.total||0)-(+a.total||0));
     if(i>=35&&d.getMonth()!==M-1)break;
-    const tot=sum(xs.filter(x=>!x.paid));
+    const tot=sumOwed(xs.filter(x=>!x.paid));
     h+=`<div class="pc-d${d.getMonth()!==M-1?' out':''}${k===today?' today':''}${k===clDay?' sel':''}" data-d="${k}"><div class="n"><b>${d.getDate()}</b>${tot?`<i>${money(tot).replace(/\.00$/,'')}</i>`:''}</div>`+
-      xs.slice(0,3).map(x=>`<div class="pc-c ${clState(x,today)}" title="${esc((x.customer?.name||'—')+' · #'+x.number+' · '+money(x.total))}"><span class="nm">${esc(x.customer?.name||'—')}</span><span class="am">${money(x.total).replace(/\.00$/,'')}</span></div>`).join('')+
+      xs.slice(0,3).map(x=>`<div class="pc-c ${clState(x,today)}" title="${esc((x.customer?.name||'—')+' · #'+x.number+' · '+money(x.total))}"><span class="nm">${esc(x.customer?.name||'—')}</span><span class="am">${money(x.paid?x.total:owed(x)).replace(/\.00$/,'')}</span></div>`).join('')+
       (xs.length>3?`<div class="pc-more">+${xs.length-3} บิล</div>`:'')+'</div>';
   }
   $('#pcGrid').innerHTML=h;
@@ -2766,26 +2779,30 @@ function calRender(){
   // side list: the selected day, or the whole month (late first, then by date)
   const list=(clDay?(by[clDay]||[]):inMonth).slice().sort((a,b)=>(!!a.paid-!!b.paid)||clDue(a).localeCompare(clDue(b)));
   $('#pcDayT').textContent=clDay?thaiDate(clDay):'ทุกบิลใน'+monthName(clYM);
-  $('#pcDayS').textContent=list.length?`${list.length} บิล · รอรับ ${money(sum(list.filter(x=>!x.paid)))} บาท`:'';
+  $('#pcDayS').textContent=list.length?`${list.length} บิล · รอรับ ${money(sumOwed(list.filter(x=>!x.paid)))} บาท`:'';
   const box=$('#pcList');box.innerHTML=list.length?'':`<div class="pc-empty">${clDay?'ไม่มีบิลครบกำหนดวันนี้':'ยังไม่มีบิลครบกำหนดเดือนนี้'}<br>บิลจะขึ้นตามวันครบกำหนดชำระที่ตั้งไว้ในใบ</div>`;
   list.forEach(x=>{
     const st=clState(x,today),n=x.customer?.name||'—',lg=clLogo(n),days=Math.round((new Date(clDue(x)+'T00:00:00')-new Date(today+'T00:00:00'))/864e5);
     const stT=st==='ok'?'รับแล้ว '+(x.paid.at?thaiDate(x.paid.at):''):st==='late'?`เกินกำหนด ${-days} วัน`:days===0?'ครบกำหนดวันนี้':`อีก ${days} วัน`;
     const el=document.createElement('div');el.className='pc-it'+(x.paid?' paid':'');
-    el.innerHTML=`<div class="av${lg?' lg':''}">${lg?`<img src="${lg}" alt="">`:esc([...n][0]||'?')}</div><div class="t"></div><div class="a">${money(x.total)}</div>
+    el.innerHTML=`<div class="av${lg?' lg':''}">${lg?`<img src="${lg}" alt="">`:esc([...n][0]||'?')}</div><div class="t"></div><div class="a">${money(x.paid?x.total:owed(x))}</div>
       <div class="s"></div><div class="st ${st}">${stT}</div>
-      <div class="ac"><button class="btn" data-a="open">${ic('file')}เปิดบิล</button><button class="btn ${x.paid?'':'okb'}" data-a="paid">${x.paid?'ยังไม่ได้รับ':ic('check')+'รับเงินแล้ว'}</button></div>`;
-    el.querySelector('.t').textContent=n;el.querySelector('.s').textContent='#'+x.number+' · ครบกำหนด '+thaiDate(clDue(x));
+      <div class="ac"><button class="btn" data-a="open">${ic('file')}เปิดบิล</button><button class="btn ${x.paid?'':'okb'}" data-a="paid">${x.paid?'ยังไม่ได้รับ':ic('check')+'บันทึกรับเงิน'}</button></div>`;
+    const part=!x.paid&&(x.payments||[]).length?` · รับแล้ว ${money(paidSum(x))} จาก ${money(x.total)}`:'';
+    el.querySelector('.t').textContent=n;el.querySelector('.s').textContent='#'+x.number+' · ครบกำหนด '+thaiDate(clDue(x))+part;
     el.querySelector('[data-a=open]').onclick=()=>{calClose();cur=normalize(structuredClone(x));fill();store(KEY_DRAFT,cur);flash('เปิด #'+x.number)};
     el.querySelector('[data-a=paid]').onclick=()=>clSetPaid(x.id,!x.paid);
     box.appendChild(el);
   });
 }
-function clSetPaid(id,on){
-  const list=load(KEY_LIST,[]),x=list.find(y=>y.id===id);if(!x)return;
-  if(on)x.paid={at:todayISO()};else delete x.paid;x.updated=Date.now();store(KEY_LIST,list);
-  if(cur&&cur.id===id){if(on)cur.paid=x.paid;else delete cur.paid;store(KEY_DRAFT,cur)}
-  calRender();flash(on?'✓ บันทึกว่ารับเงิน #'+x.number+' แล้ว':'ยกเลิกสถานะรับเงิน #'+x.number);
+async function clSetPaid(id,on){
+  let list=load(KEY_LIST,[]),x=list.find(y=>y.id===id);if(!x)return;
+  if(on){const r=await payDialog(x);list=load(KEY_LIST,[]);x=list.find(y=>y.id===id);if(!x||!applyPayment(x,r))return}
+  else{if(!await uiAsk({title:`ยกเลิกสถานะรับเงิน #${x.number}?`,text:'รายการรับชำระทั้งหมดของบิลนี้จะถูกลบ',icon:'repeat',ok:'ยกเลิกสถานะ'}))return;
+    list=load(KEY_LIST,[]);x=list.find(y=>y.id===id);if(!x)return;delete x.paid;delete x.payments}
+  x.updated=Date.now();store(KEY_LIST,list);
+  if(cur&&cur.id===id){cur.paid=x.paid;cur.payments=x.payments;cur.due=x.due;if(!x.paid)delete cur.paid;if(!x.payments)delete cur.payments;store(KEY_DRAFT,cur);fill()}
+  calRender();flash(!on?'ยกเลิกสถานะรับเงิน #'+x.number:x.paid?'✓ รับครบแล้ว #'+x.number:'✓ บันทึกรับบางส่วน · คงเหลือ '+money(owed(x))+' บาท');
 }
 $('#btnCal').onclick=calOpen;
 $('#pcPrev').onclick=()=>{const[y,m]=clYM.split('-').map(Number);clYM=iso(new Date(y,m-2,1)).slice(0,7);clDay=null;calRender()};
@@ -3001,7 +3018,8 @@ function shows(){
   $('#termMain').textContent=before?`ชำระเต็มจำนวนก่อนเริ่มงาน ภายในวันที่ ${thaiDate(cur.due)}`:`ชำระภายในวันที่ ${thaiDate(cur.due)}`;
   const ts=$('#termStart');ts.hidden=!before&&!cur.start;
   ts.textContent=before?(cur.start?`เริ่มงานวันที่ ${thaiDate(cur.start)} หลังได้รับชำระเรียบร้อยแล้ว`:'เริ่มงานหลังได้รับชำระเรียบร้อยแล้ว'):`เริ่มงานวันที่ ${thaiDate(cur.start)}`;
-  $('#dueLbl').innerHTML=ic('clock')+(before?'ชำระก่อนเริ่มงาน · <span class="en">Pay before start</span>':'ครบกำหนดชำระ · <span class="en">Due date</span>');
+  payTerms();
+  $('#dueLbl').innerHTML=ic('clock')+((cur.payments||[]).length&&owed(cur)>0.004?'ครบกำหนดส่วนที่เหลือ · <span class="en">Balance due</span>':before?'ชำระก่อนเริ่มงาน · <span class="en">Pay before start</span>':'ครบกำหนดชำระ · <span class="en">Due date</span>');
   $('#noteLi').classList.toggle('blank',!(cur.notes||'').trim());
   const n=(cur.issuer.name||'').trim();
   if(!$('#mono').firstElementChild)$('#mono').innerHTML=ic('user');
@@ -3047,6 +3065,7 @@ function calc(){
   $('#tSub').textContent=dash(t.sub);$('#tVat').textContent=dash(t.vat);
   countTo($('#tGrand'),t.grand);renderPP(t.grand);
   $('#words').textContent=`( ${bahtText(t.grand)} )`;
+  renderPayRows();payTerms();
 }
 
 /* ---------- fit everything onto one A4 ---------- */
@@ -3070,6 +3089,61 @@ document.querySelectorAll('[data-f]').forEach(el=>{
     if(el.tagName==='TEXTAREA')autosize(el);shows();calc();dirty();fit()};
   el.addEventListener(el.type==='checkbox'?'change':'input',h);
 });
+/* ---------- payments received (partial or full) ---------- */
+const paidSum=x=>(x.payments||[]).reduce((t,p)=>t+(+p.amount||0),0);
+const billTotal=x=>x===cur?totals().grand:(+x.total||0);
+const owed=x=>x.paid&&!(x.payments||[]).length?0:Math.max(0,Math.round((billTotal(x)-paidSum(x))*100)/100);
+function payDialog(x){return new Promise(done=>{
+  const rem=owed(x),next=addDays(todayISO(),7);
+  const m=document.createElement('div');m.className='modal ask';
+  m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><header><div class="tile">${ic('bank')}</div><div><h3>บันทึกรับชำระ #${esc(x.number)}</h3><p>ยอดบิล ${money(billTotal(x))} บาท · ค้างอยู่ ${money(rem)} บาท</p></div></header>
+    <div class="pay-f">
+      <label>ยอดที่ได้รับ (บาท)<input class="cp-in" type="number" step="0.01" min="0" id="pfAmt" value="${rem}"></label>
+      <label>วันที่ได้รับ<div class="datewrap" id="pfAtW"><span></span><input type="date" id="pfAt" value="${todayISO()}"></div></label>
+      <div class="rem" id="pfRem"></div>
+      <label id="pfNextL">ส่วนที่เหลือ ชำระภายในวันที่<div class="datewrap" id="pfNextW"><span></span><input type="date" id="pfNext" value="${x.due&&x.due>todayISO()?x.due:next}"></div></label>
+    </div>
+    <footer><button class="btn" data-a="0">ยกเลิก</button><button class="btn pri" data-a="1">บันทึก</button></footer></div>`;
+  document.body.appendChild(m);
+  const amt=m.querySelector('#pfAmt'),sync=()=>{
+    m.querySelectorAll('.datewrap').forEach(w=>w.querySelector('span').textContent=thaiDate(w.querySelector('input').value)||'-');
+    const left=Math.round((rem-(+amt.value||0))*100)/100;
+    m.querySelector('#pfRem').innerHTML=left>0.004?`คงเหลือ <b>${money(left)} บาท</b> เลือกวันนัดชำระส่วนที่เหลือด้านล่าง`:left<-0.004?`รับเกินยอดค้าง ${money(-left)} บาท`:'รับครบแล้ว บิลนี้จะเป็น "รับเงินแล้ว"';
+    m.querySelector('#pfNextL').hidden=!(left>0.004)};
+  m.querySelectorAll('.datewrap').forEach(w=>{w.onclick=e=>{e.stopPropagation();openCal(w,w.querySelector('input'))};w.querySelector('input').addEventListener('input',sync)});
+  amt.oninput=sync;sync();
+  const end=ok=>{document.removeEventListener('keydown',key,true);if(typeof closeCal==='function')closeCal();m.remove();
+    done(ok?{amount:Math.round((+amt.value||0)*100)/100,at:m.querySelector('#pfAt').value||todayISO(),next:m.querySelector('#pfNext').value}:null)};
+  const key=e=>{if(calEl)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();end(false)}else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();end(true)}};
+  document.addEventListener('keydown',key,true);
+  m.onclick=e=>{const b=e.target.closest('[data-a]');if(b)end(b.dataset.a==='1');else if(e.target===m)end(false)};
+  if(!RM.matches)play(m.querySelector('.mbox'),'x');setTimeout(()=>{amt.focus();amt.select()},30);
+})}
+/* apply a payment to a bill object; returns false when nothing was recorded */
+function applyPayment(x,r){
+  if(!r||!(r.amount>0))return false;
+  (x.payments??=[]).push({at:r.at,amount:r.amount});
+  if(owed(x)<=0.004)x.paid={at:r.at};else{delete x.paid;if(r.next)x.due=r.next}
+  return true;
+}
+function recalcPaid(x){if((x.payments||[]).length){if(owed(x)<=0.004)x.paid={at:x.payments[x.payments.length-1].at};else delete x.paid}}
+$('#btnPay').onclick=async()=>{const r=await payDialog(cur);if(!applyPayment(cur,r))return;fill();dirty();
+  flash(cur.paid?'✓ รับครบแล้ว #'+cur.number:'✓ บันทึกรับ '+money(r.amount)+' บาท · คงเหลือ '+money(owed(cur)))};
+function payTerms(){
+  const ps=cur.payments||[],rem=owed(cur);if(!ps.length||rem<=0.004)return;
+  $('#termMain').textContent=`ชำระแล้ว ${money(paidSum(cur))} บาท ส่วนที่เหลือ ${money(rem)} บาท ชำระภายในวันที่ ${thaiDate(cur.due)}`;
+}
+function renderPayRows(){
+  const box=$('#payRows'),ps=cur.payments||[];
+  if(!ps.length){box.innerHTML='';return}
+  const rem=owed(cur);
+  box.innerHTML=ps.map((p,i)=>`<div class="r"><span>รับชำระแล้ว · ${thaiDate(p.at)}</span><span><span class="v">${money(p.amount)}</span><button class="x no-print" data-i="${i}" title="ลบรายการรับชำระนี้">✕</button></span></div>`).join('')+
+    (rem>0.004?`<div class="r rem"><span>คงเหลือชำระ</span><span class="v">${money(rem)}</span></div>`:`<div class="r rem done"><span>ชำระครบแล้ว</span><span class="v">✓</span></div>`);
+  box.querySelectorAll('.x').forEach(b=>b.onclick=async()=>{const p=ps[+b.dataset.i];
+    if(!await uiAsk({title:'ลบรายการรับชำระนี้?',text:`${money(p.amount)} บาท · ${thaiDate(p.at)}`,ok:'ลบ',danger:true}))return;
+    ps.splice(+b.dataset.i,1);if(!ps.length){delete cur.payments;delete cur.paid}else recalcPaid(cur);fill();dirty()});
+}
+
 /* payment terms: due date, or pay in full before work starts (+ start date). The last choice becomes the default for new bills. */
 $('#payMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
   if(m==='before'){cur.payMode='before';if(!cur.start||cur.start<=cur.due)cur.start=addDays(cur.due||cur.date,1)}else delete cur.payMode;
@@ -3142,7 +3216,7 @@ const ymOf=d=>(d||'').slice(0,7);
 function reissue(x){
   const d=todayISO(),gap=Math.max(1,Math.round((new Date(x.due+'T00:00:00')-new Date(x.date+'T00:00:00'))/864e5)||7);
   cur=normalize({...structuredClone(x),id:uid(),number:nextNumber(),date:d,due:addDays(d,gap),ref:''});
-  delete cur.total;delete cur.updated;delete cur.void;
+  delete cur.total;delete cur.updated;delete cur.void;delete cur.paid;delete cur.payments;
   toEditor();openDrawer(false);$('#reModal').hidden=true;fill();store(KEY_DRAFT,cur);autoSave();
   play($('#sheet'),'glow');flash('✓ ออกใบ #'+cur.number+' · '+(cur.customer.name||''));
 }
@@ -3271,6 +3345,7 @@ function renderList(){
     c.innerHTML=`<div class="no"></div><div class="amt">${money(x.total)}</div><div class="cus"></div><div class="dt">${thaiDate(x.date)}</div>${x.void&&x.void.reason?'<div class="vr"></div>':''}<div class="cacts"><button class="rx">${ic('repeat')}ออกซ้ำ</button><button class="vd">${x.void?'กู้คืน':'ยกเลิกบิล'}</button><button class="x">ลบ</button></div>`;
     c.querySelector('.no').textContent='#'+x.number;
     if(x.paid&&!x.void)c.querySelector('.no').insertAdjacentHTML('beforeend','<span class="pbadge">รับเงินแล้ว</span>');
+    else if((x.payments||[]).length&&!x.void)c.querySelector('.no').insertAdjacentHTML('beforeend',`<span class="pbadge part">ค้าง ${money(owed(x))}</span>`);
     if(x.void){c.querySelector('.no').insertAdjacentHTML('beforeend','<span class="vbadge">ยกเลิก</span>');const r=c.querySelector('.vr');if(r)r.textContent='เหตุผล: '+x.void.reason}
     c.querySelector('.vd').onclick=e=>{e.stopPropagation();setVoid(x.id,!x.void)};
     c.querySelector('.cus').textContent=x.customer?.name||'—';
@@ -3317,7 +3392,7 @@ function readImage(file,maxW,cb){
 
 $('#btnEditor').onclick=()=>{toEditor();openDrawer(false)};
 $('#btnNew').onclick=()=>{toEditor();cur=blankInvoice();fill();store(KEY_DRAFT,cur);flash('ใบใหม่ · '+cur.number)};
-$('#btnDup').onclick=()=>{toEditor();const d=todayISO();cur={...structuredClone(cur),id:uid(),number:nextNumber(),date:d,due:addDays(d,7)};delete cur.void;
+$('#btnDup').onclick=()=>{toEditor();const d=todayISO();cur={...structuredClone(cur),id:uid(),number:nextNumber(),date:d,due:addDays(d,7)};delete cur.void;delete cur.paid;delete cur.payments;
   fill();store(KEY_DRAFT,cur);flash('คัดลอกเป็น #'+cur.number+' (ยังไม่บันทึก)')};
 $('#btnSave').onclick=()=>{if($('#settings').classList.contains('open')&&sDraft){saveForm();return}save()};
 $('#btnList').onclick=()=>openDrawer(true);
