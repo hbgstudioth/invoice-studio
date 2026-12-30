@@ -3326,13 +3326,13 @@ function instUI(){
   instSync(cur);
   const rs=instRows(cur),st=$('#termStart');
   {const nx=rs.find(r=>!r.paidAt);
-    dbx.innerHTML=nx?`<div class="t">ยอดชำระงวดนี้ · งวด ${nx.i+1}/${nx.n}<small>ชำระภายใน ${thaiShort(nx.due)}${cur.instFull!==false&&!rs.some(r=>r.got>0)?` · หรือชำระเต็ม ${money(billTotal(cur))}`:''}</small></div><div class="v">${money(nx.amt-nx.got)}<small>THB</small></div>`
+    dbx.innerHTML=nx?`<div class="t">ยอดชำระงวดนี้ · งวด ${nx.i+1}/${nx.n}<small>ชำระภายใน ${thaiShort(nx.due)}${cur.instFull!==false&&!rs.some(r=>r.got>0)?` · กรณีชำระเต็มจำนวน ${money(billTotal(cur))}`:''}</small></div><div class="v">${money(nx.amt-nx.got)}<small>THB</small></div>`
       :`<div class="t">ชำระครบทุกงวดแล้ว</div><div class="v">✓</div>`}
   rs.forEach(r=>{const li=document.createElement('li');li.className='inst-li';
     li.textContent=`งวด ${r.i+1} (${+(+cur.inst[r.i].pct||0).toFixed(2)}%) ${money(r.amt)} บาท · ภายใน ${thaiShort(r.due)}`+(r.paidAt?` · ชำระแล้ว ${thaiShort(r.paidAt)}`:r.got>0?` · ชำระแล้ว ${money(r.got)}`:'');
     ul.insertBefore(li,st)});
   if(cur.instFull!==false&&rs.length&&!rs.some(r=>r.got>0)){const li=document.createElement('li');li.className='inst-li';
-    li.textContent=`หรือชำระเต็มจำนวน ${money(billTotal(cur))} บาท ครั้งเดียวภายใน ${thaiShort(rs[0].due)} ก็ได้`;ul.insertBefore(li,st)}
+    li.textContent=`กรณีชำระเต็มจำนวน ${money(billTotal(cur))} บาท · ภายใน ${thaiShort(rs[0].due)}`;ul.insertBefore(li,st)}
   // last row's percent is always "what's left"
   const last=cur.inst[cur.inst.length-1],others=cur.inst.slice(0,-1).reduce((t,r)=>t+(+r.pct||0),0);last.pct=Math.round((100-others)*100)/100;
   const sig=cur.id+':'+cur.inst.length;
