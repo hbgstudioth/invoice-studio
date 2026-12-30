@@ -516,6 +516,16 @@
   .dd-pop.wide{min-width:340px}
   .dd-pop.wide .dd-it .tx{white-space:normal;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .dd-sep{height:1px;background:var(--line);margin:5px 8px}
+  .dd-cats{display:flex;flex-wrap:wrap;gap:5px;padding:0 2px 8px}
+  .dd-cats button{flex:none;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 10px 4px 6px;font:inherit;font-size:12px;color:var(--ink2);cursor:pointer;white-space:nowrap}
+  .dd-cats button:not(:has(svg)){padding-left:10px}
+  .dd-cats button svg{width:16px;height:16px;flex:none}
+  .dd-cats button small{color:var(--gray);font-size:10.5px}
+  .dd-cats button.on{background:var(--purple);border-color:var(--purple);color:#fff}.dd-cats button.on small{color:#e9ddff}
+  .av:has(.sbrand){position:relative}.sbrand{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .av:has(.sbrand){background:#fff !important;box-shadow:inset 0 0 0 1px var(--line)}
+  .sbrand svg{width:66%;height:66%;flex:none}
+  .sbrand.two svg{width:52%;height:52%}.sbrand.two svg+svg{margin-left:-4%}
   .dtag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;line-height:1;padding:3px 8px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);border:1px solid color-mix(in srgb,var(--c) 25%,#fff);white-space:nowrap;vertical-align:1px}
   .dtag::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--c)}
   .sgrp{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:600;color:var(--gray);letter-spacing:.02em;padding:14px 14px 6px;position:sticky;top:0;background:inherit;z-index:1}
@@ -2683,7 +2693,7 @@ const SCHEMA={
       ['isDefault','ใช้เป็นค่าเริ่มต้นเมื่อสร้างใบใหม่','check',1]],
     sub:x=>[x.bankName,x.accNo].filter(Boolean).join(' · ')},
   services:{key:KEY_SRV,one:'สินค้า / บริการ',desc:'รายการที่ใช้บ่อย เลือกเพิ่มลงตารางพร้อมราคาได้ในคลิกเดียว',
-    fields:[['name','ชื่อสินค้า / บริการ','textarea',1],['cat','หมวดบริการ','combo'],['dur','ระยะเวลา','dur'],['price','ราคาต่อหน่วย (บาท)','number'],['qty','จำนวนเริ่มต้น','number']],
+    fields:[['name','ชื่อสินค้า / บริการ','textarea',1],['cat','หมวดบริการ','combo'],['dur','ระยะเวลา','dur'],['price','ราคาต่อหน่วย (บาท)','number'],['qty','จำนวนเริ่มต้น','number'],['logo','โลโก้ (ไม่ใส่ = ใช้โลโก้ Meta / TikTok ตามชื่อให้อัตโนมัติ)','image']],
     sub:x=>money(x.price)+' บาท'}
 };
 SCHEMA.customers.icon='building';SCHEMA.issuers.icon='user';SCHEMA.services.icon='box';
@@ -2691,6 +2701,13 @@ const FIELD_ICON={cat:'layers',dur:'calendar',name:'building',addr:'pin',tax:'re
 const SEC_ICON={'บัญชีรับเงิน · PAYMENT':'bank','รูปภาพ · IMAGES':'image'};
 const db=t=>load(SCHEMA[t].key,[]);
 /* services: category + duration tag. Old items without them fall back to the name: "ค่าบริการ Meta Ads [30Days]" → หมวด "ค่าบริการ Meta Ads", ระยะเวลา "30Days" */
+const BRAND_SVG={
+  meta:'<svg viewBox="0 0 24 24"><path d="M2.6 14.6c0-4.4 2.3-8.4 5.1-8.4 2 0 3.4 1.7 5 4.3l2.3 3.8c1.1 1.8 2 2.9 3.2 2.9 1.3 0 2.2-1 2.2-3 0-3.4-1.7-6.4-3.8-6.4-1.6 0-2.9 1.5-4.3 3.7M2.6 14.6c0 1.9.9 3 2.3 3 1.5 0 2.4-.9 4.3-4.2l1.6-2.8" fill="none" stroke="#0873f5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  tiktok:(()=>{const d='M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.7a5.8 5.8 0 1 0 5 5.7V9.1a7.3 7.3 0 0 0 4.3 1.4V7.4a4.3 4.3 0 0 1-3.3-1.6z';
+    return`<svg viewBox="0 0 24 24"><path d="${d}" fill="#25f4ee" transform="translate(-.7 -.5)"/><path d="${d}" fill="#fe2c55" transform="translate(.7 .5)"/><path d="${d}" fill="#111"/></svg>`})()};
+function srvBrands(x){const t=(srvCat(x)+' '+srvLine(x)).toLowerCase(),b=[];if(/meta|facebook|fb\b|instagram|ig\b/.test(t))b.push('meta');if(/tik\s*tok/.test(t))b.push('tiktok');return b}
+function brandIcon(b){return b.length?`<span class="sbrand${b.length>1?' two':''}">${b.map(k=>BRAND_SVG[k]).join('')}</span>`:''}
+const srvIcon=x=>x&&x.logo?`<img src="${x.logo}" style="width:100%;height:100%;object-fit:contain;background:#fff">`:(x&&brandIcon(srvBrands(x)))||ic('box');
 const SRV_DURS=['7 วัน','15 วัน','30 วัน','1 เดือน','3 เดือน','6 เดือน','1 ปี'];
 function srvDays(t){const m=String(t||'').toLowerCase().replace(/\s+/g,'').match(/^(\d+(?:\.\d+)?)(วัน|days?|d|สัปดาห์|อาทิตย์|weeks?|w|เดือน|months?|m|ปี|years?|y)$/);
   if(!m)return 0;const n=+m[1],u=m[2];return n*(/^(สัปดาห์|อาทิตย์|w)/.test(u)?7:/^(เดือน|m)/.test(u)?30:/^(ปี|y)/.test(u)?365:1)}
@@ -2883,7 +2900,7 @@ function renderSettings(){
   $('#sSearch').placeholder='ค้นหา'+S.one;
   const isSrv=sTab==='services';let grp=null;const gN={};if(isSrv)arr.forEach(x=>gN[srvCat(x)]=(gN[srvCat(x)]||0)+1);
   $('#sItems').innerHTML=arr.length?(isSrv?srvSorted(arr):arr).map(x=>(isSrv&&srvCat(x)!==grp?`<div class="sgrp">${ic('layers')}${esc(grp=srvCat(x))}<small>${gN[grp]}</small></div>`:'')+`<div class="sitem ${x.id===sSel?'on':''}" data-id="${x.id}">
-      <div class="av${x.logo?' lg':''}">${sTab==='services'?ic('box'):x.logo?`<img src="${x.logo}" alt="">`:esc([...String(x.name||'?').trim()][0]||'?')}</div>
+      <div class="av${x.logo||isSrv&&srvBrands(x).length?' lg':''}">${sTab==='services'?srvIcon(x):x.logo?`<img src="${x.logo}" alt="">`:esc([...String(x.name||'?').trim()][0]||'?')}</div>
       <div class="t">${esc(String(x.name||'(ไม่มีชื่อ)').split('\n')[0])}${x.isDefault?'<span class="badge">ค่าเริ่มต้น</span>':''}</div>
       <div class="s">${isSrv?durTag(srvDur(x)):''}${esc(S.sub(x))||'&nbsp;'}</div></div>`).join('')
     :`<div class="sempty">${ic('inbox')}ยังไม่มีข้อมูล${S.one}<br>กด “＋ เพิ่ม” เพื่อเริ่มต้น</div>`;
@@ -3325,7 +3342,7 @@ $('#btnRe').onclick=openReissue;
 /* ===== custom dropdown replacing native <select> ===== */
 const DD=[];
 function ddIcon(sel,o){if(o.value==='__manage')return ic('gear');if(o.dataset.i)return ic(o.dataset.i);
-  if(sel.classList.contains('banksel')){if(o.value==='__other')return ic('plus');const lg=bankLogoFor(o.value);return lg?`<img src="${lg}" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`:ic('bank')}if(sel.id==='pickService'||(sel.id==='pickService'))return ic('box');
+  if(sel.classList.contains('banksel')){if(o.value==='__other')return ic('plus');const lg=bankLogoFor(o.value);return lg?`<img src="${lg}" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`:ic('bank')}if(sel.id==='pickService')return srvIcon(db('services').find(y=>y.id===o.value));
   if(sel.id==='fMonth')return ic('calendar');
   if(sel.id==='pickCustomer'||sel.id==='fCus'){const c=db('customers').find(y=>y.id===o.value||y.name===o.value);if(c&&c.logo)return`<img src="${c.logo}" style="width:100%;height:100%;object-fit:contain;background:#fff">`}const t=o.text.trim();return o.value?esc([...t][0]||'·'):ic(sel.id==='pickIssuer'?'user':'building')}
 function makeDD(sel,{big=false,icon=null}={}){
@@ -3337,13 +3354,16 @@ function makeDD(sel,{big=false,icon=null}={}){
   b.onclick=e=>{e.stopPropagation();ddOpen(sel,b)};
   DD.push(sync);sync();
 }
-let ddCur=null;
+let ddCur=null,ddSrvCat='';
 function ddClose(){if(!ddCur)return;const {pop,btn}=ddCur;ddCur=null;btn.classList.remove('on');pop.classList.add('out');setTimeout(()=>pop.remove(),140)}
 function ddOpen(sel,btn){
   if(ddCur&&ddCur.btn===btn){ddClose();return}ddClose();
   const pop=document.createElement('div');pop.className='dd-pop'+(sel.id==='pickService'?' wide':'');
   const opts=[...sel.options];const many=opts.length>7;if(sel.classList.contains('banksel'))pop.classList.add('wide');
-  pop.innerHTML=(many?`<div class="dd-search">${ic('search')}<input placeholder="ค้นหา"></div>`:'')+'<div class="dd-list"></div>';
+  const isSrv=sel.id==='pickService',cats=isSrv?[...new Set(opts.map(o=>o.dataset.g).filter(Boolean))]:[];let cat=isSrv&&cats.includes(ddSrvCat)?ddSrvCat:'';
+  const catBrand=g=>{const o=opts.find(y=>y.dataset.g===g);return o?brandIcon(srvBrands(db('services').find(y=>y.id===o.value)||{})).replace(/<\/?span[^>]*>/g,''):''};
+  pop.innerHTML=(many?`<div class="dd-search">${ic('search')}<input placeholder="ค้นหา"></div>`:'')+
+    (cats.length>1?`<div class="dd-cats"><button type="button" data-c="">ทั้งหมด <small>${opts.filter(o=>o.dataset.g).length}</small></button>${cats.map(g=>`<button type="button" data-c="${esc(g)}">${catBrand(g)}${esc(g)} <small>${opts.filter(o=>o.dataset.g===g).length}</small></button>`).join('')}</div>`:'')+'<div class="dd-list"></div>';
   document.body.appendChild(pop);btn.classList.add('on');
   const list=pop.querySelector('.dd-list'),inp=pop.querySelector('input');
   let act=-1,items=[];
@@ -3353,6 +3373,7 @@ function ddOpen(sel,btn){
       if(!o.value&&sel.id.startsWith('pick'))return;
       if(!o.value&&sel.id==='pickService')return;
       if(q&&!o.text.toLowerCase().includes(q)&&o.value!=='__manage')return;
+      if(cat&&o.dataset.g&&o.dataset.g!==cat)return;
       if(o.value==='__manage'){const sp=document.createElement('div');sp.className='dd-sep';list.appendChild(sp)}
       if(o.dataset.g&&o.dataset.g!==grp){grp=o.dataset.g;const g=document.createElement('div');g.className='dd-grp';g.textContent=grp;list.appendChild(g)}
       const [name,price]=o.text.replace(/ ★$/,'').replace(/^⚙\s*/,'').split(' — ');
@@ -3367,6 +3388,9 @@ function ddOpen(sel,btn){
     if(!items.filter(x=>!x.classList.contains('mng')).length&&q){const e=document.createElement('div');e.className='dd-empty';e.textContent='ไม่พบ “'+q+'”';list.prepend(e)}
     act=-1;
   };
+  const cb=pop.querySelector('.dd-cats');
+  if(cb){const mark=()=>cb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===cat));mark();
+    cb.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();cat=ddSrvCat=b.dataset.c;mark();draw((inp?.value||'').trim().toLowerCase());inp?.focus()});}
   draw('');
   // position
   const r=btn.getBoundingClientRect(),W=Math.max(r.width,sel.id==='pickService'?360:250),H=pop.offsetHeight;
